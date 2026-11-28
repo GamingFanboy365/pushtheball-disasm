@@ -84,6 +84,34 @@ def synth(rng):
     return hdr + bytes(prg), '\n'.join(ann) + '\n'
 
 
+def check_miniasm(tmp):
+    """The conversion patches are assembled by tools/miniasm.py; check it
+    against ca65 on every documented opcode."""
+    import subprocess
+    import miniasm
+    lines = ['start:']
+    for op, (mn, mode) in sorted(m6502.OPS.items()):
+        v = {'imp': '', 'acc': ' a', 'imm': ' #$12', 'zp': ' $34', 'zpx': ' $34,x',
+             'zpy': ' $34,y', 'abs': ' $1234', 'abx': ' $1234,x', 'aby': ' $1234,y',
+             'ind': ' ($1234)', 'izx': ' ($34,x)', 'izy': ' ($34),y', 'rel': ' b%02X' % op}[mode]
+        if mode == 'rel':
+            lines.append('b%02X:' % op)
+        lines.append('    ' + mn + v)
+    lines.append('    .byte $01, <start, >start')
+    lines.append('    .word start')
+    src = '\n'.join(lines) + '\n'
+    mine, _ = miniasm.assemble(src, 0x8000)
+    open(os.path.join(tmp, 'm.s'), 'w').write('.segment "CODE"\n' + src)
+    open(os.path.join(tmp, 'm.cfg'), 'w').write(
+        'MEMORY { M: start=$8000, size=$1000, file=%O; }\nSEGMENTS { CODE: load=M; }\n')
+    subprocess.run(['ca65', 'm.s', '-o', 'm.o'], cwd=tmp, check=True)
+    subprocess.run(['ld65', '-C', 'm.cfg', '-o', 'm.bin', 'm.o'], cwd=tmp, check=True)
+    ref = open(os.path.join(tmp, 'm.bin'), 'rb').read()
+    ok = mine == ref
+    print('miniasm matches ca65 on %d opcodes: %s' % (len(m6502.OPS), 'ok' if ok else 'FAIL'))
+    return ok
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--count', type=int, default=10)
@@ -91,6 +119,7 @@ def main():
     a = ap.parse_args()
     fails = 0
     with tempfile.TemporaryDirectory(prefix='ptb_selftest_') as tmp:
+        fails += not check_miniasm(tmp)
         for i in range(a.count):
             rng = random.Random(a.seed * 1000 + i)
             rom, ann = synth(rng)
