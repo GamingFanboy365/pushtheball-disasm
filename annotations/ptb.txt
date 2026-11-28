@@ -1,7 +1,300 @@
 # Push the Ball annotations.  Format: see tools/annotations.py.
+# Only what has been checked against the code goes here.
+
+# ---- CPU / PPU / APU registers ------------------------------------------
+ram $2000 PPU_CTRL
+ram $2001 PPU_MASK
+ram $2002 PPU_STATUS
+ram $2003 OAM_ADDR
+ram $2005 PPU_SCROLL
+ram $2006 PPU_ADDR
+ram $2007 PPU_DATA
+ram $4014 OAM_DMA
+ram $4015 APU_STATUS
+ram $4016 JOY1
+ram $4017 JOY2_FRAME
+# ---- OneBus (VT02/VT03) extension registers, as the game uses them -------
+ram $2010 VT_VIDEO_MODE ; game writes $06: 16-colour BG and sprite tiles
+ram $2012 VT_CHR_1000 ; 1 KiB CHR bank at PPU $1000
+ram $2013 VT_CHR_1400 ; 1 KiB CHR bank at PPU $1400
+ram $2014 VT_CHR_1800 ; 1 KiB CHR bank at PPU $1800
+ram $2015 VT_CHR_1C00 ; 1 KiB CHR bank at PPU $1C00
+ram $2016 VT_CHR_0000 ; 2 KiB CHR bank at PPU $0000
+ram $2017 VT_CHR_0800 ; 2 KiB CHR bank at PPU $0800
+ram $2018 VT_CHR_OUTER ; CHR outer bank bits
+ram $201A VT_CHR_OUTER2 ; written only by the launcher stub
+ram $4034 VT_DMA_CTRL ; $0F: next $4014 DMA goes to $2007 (128 bytes)
+ram $4100 VT_PRG_OUTER ; written only by the launcher stub
+ram $4101 VT_IRQ_RELOAD
+ram $4102 VT_IRQ_CLEAR
+ram $4103 VT_IRQ_OFF
+ram $4106 VT_MIRRORING
+ram $4107 VT_PRG_8000 ; 8 KiB PRG bank at $8000
+ram $4108 VT_PRG_A000 ; 8 KiB PRG bank at $A000
+ram $4109 VT_PRG_C000 ; written only by the launcher stub
+ram $410A VT_PRG_OUTER2 ; written only by the launcher stub
+ram $410B VT_PRG_MODE ; $0A at reset: 16 x 8 KiB banks, $8000+ writes ignored
+ram $4119 VT_REGION ; read: bits 3-4 set on a PAL console
+
+# ---- zero page -----------------------------------------------------------
+ram $0D soft_stack_ptr ; index into the unused $0600 byte stack helpers
+ram $16 draw_slot
+ram $18 ppu_ctrl_shadow
+ram $19 ppu_mask_shadow
+ram $1A scroll_x
+ram $1B scroll_y
+ram $1C irq_ppu_addr_hi
+ram $1D irq_ppu_addr_lo
+ram $1E mirroring_shadow
+ram $1F irq_reload_value
+ram $20 irq_ppu_ctrl
+ram $21 irq_ppu_mask
+ram $22 irq_scroll_x
+ram $23 irq_scroll_y
+ram $24 vt_video_mode_shadow
+ram $25 vt_chr_outer_shadow ; loaded from $01FD at boot, sent to $2018 every NMI
+ram $26 frame_counter ; 24-bit, $26-$28, counted in NMI when not lagging
+ram $2C vram_queue_read
+ram $2D vram_queue_write
+ram $2E state_aux_2E ; cleared on each state change, never read by reachable code
+ram $2F game_state ; high nibble: state, low nibble: sub-state
+ram $30 prg_8000_bank_x2 ; bank number * 2 (see set_prg_8000)
+ram $31 prg_a000_bank_x2 ; bank number * 2 (see set_prg_a000)
+ram $34 pad1_pressed ; buttons that went down this frame
+ram $35 pad2_pressed
+ram $36 pad1_held ; bit 7 A, 6 B, 5 Select, 4 Start, 3 Up, 2 Down, 1 Left, 0 Right
+ram $37 pad2_held
+ram $39 saved_sp
+ram $3A irq_vector ; RAM vector used by the IRQ handler
+ram $3C nmi_vector ; RAM vector used by the NMI handler
+ram $3E main_flags ; bit 7: main loop busy (NMI skips its updates)
+ram $3F pause_state
+ram $40 rng_seed
+ram $41 chr_bank_0000
+ram $42 chr_bank_0800
+ram $43 chr_bank_1000
+ram $44 chr_bank_1400
+ram $45 chr_bank_1800
+ram $46 chr_bank_1C00
+ram $47 irq_enable
+ram $48 boot_param_1FE ; loaded from $01FE at boot
+ram $49 boot_param_1FF ; loaded from $01FF at boot
+ram $87 burst_flags ; bit 4: row burst pending, bit 5: column burst pending
+ram $88 burst_row_addr_lo
+ram $89 burst_row_addr_hi
+ram $8A burst_col_addr_lo
+ram $8B burst_col_addr_hi
+ram $8C camera_x_lo
+ram $8D camera_x_hi
+ram $8E camera_y_lo
+ram $8F camera_y_hi
+ram $94 snd_jump_ptr
+
+# ---- other RAM -------------------------------------------------------------
+ram $0200 oam_buffer
+ram $0300 vram_queue ; entries: addr hi, addr lo, flags|count-1, bytes
+ram $0400 palette_buffer ; 128 bytes, sent to the PPU by DMA in NMI
+ram $0500 play_variant ; never written after boot (always 0); indexes 3-entry tables whose entries are identical
+# object slots: 16 parallel arrays of 16 bytes in PRG-RAM, indexed by X
+ram $6000 obj_type ; $FF = free
+ram $6010 obj_step
+ram $6020 obj_anim ; high nibble group, low nibble animation
+ram $6040 obj_x_lo
+ram $6050 obj_x_hi
+ram $6070 obj_y_lo
+ram $6080 obj_y_hi
+ram $6090 obj_screen_x
+ram $60A0 obj_screen_y
+ram $60B0 obj_cel ; cel shown, $FF = none
+ram $60D0 obj_cel_tick
+ram $60E0 obj_cel_time
+ram $60F0 obj_cel_index
+ram $6100 obj_cel_count
+ram $6170 obj_flags ; bit 7 needs step lookup, bit 6 active, bit 5 frozen, bit 4 hold cel
+ram $6200 obj_cels_ptr_lo
+ram $6210 obj_cels_ptr_hi
+ram $6220 obj_update_lo
+ram $6230 obj_update_hi
+ram $62A0 obj_bank_x2 ; PRG bank (x2) mapped at $A000 while this object runs
+ram $64DF sound_request ; $FF none; anything else is handled once by the sound driver
 
 window $8000 04
 
 bank 0E $C000
+
+# not referenced anywhere in this ROM (decodes cleanly, ends in RTS/JMP)
+code $C484
+code $C77C
+code $C80B
+code $C86F
+code $D7E2
+code $D8BD
+code $D8E8
+code $DA44
+codeptrs $C0D7-$C0E4 game_state_table
+codeptrs $C123-$C128
+bytes $C129-$C12B
+codeptrs $C2D8-$C2DF
+codeptrs $D819-$D834
+
+# object types: type -> groups -> animations -> steps -> step record
+addrs $C900-$C91B obj_type_table ; per object type ($6000,x): its group table
+addrs $C91C-$C91D obj0_groups
+addrs $C91E-$C91F obj0_anims
+addrs $C920-$C923 obj0_steps
+codeptrs $C924-$C925 obj0_step0 ; step record: update routine, cel time, cel count, 4 bytes skipped, then cels
+bytes $C926-$C933
+codeptrs $C957-$C958 obj0_step1
+bytes $C959-$C966
+addrs $C992-$C993 obj1_groups
+addrs $C994-$C995 obj1_anims
+addrs $C996-$C99B obj1_steps
+codeptrs $C99C-$C99D obj1_step0
+bytes $C99E-$C9AF
+codeptrs $C9CA-$C9CB obj1_step1
+bytes $C9CC-$C9DD
+codeptrs $CA01-$CA02 obj1_step2
+bytes $CA03-$CA09
+addrs $CA0B-$CA0C obj2_groups
+addrs $CA0D-$CA0E obj2_anims
+addrs $CA0F-$CA12 obj2_steps
+codeptrs $CA13-$CA14 obj2_step0
+bytes $CA15-$CA1B
+codeptrs $CA33-$CA34 obj2_step1
+bytes $CA35-$CA3B
+addrs $CA5F-$CA60 obj3_groups
+addrs $CA61-$CA62 obj3_anims
+addrs $CA63-$CA66 obj3_steps
+codeptrs $CA67-$CA68 obj3_step0
+bytes $CA69-$CA6F
+codeptrs $CA74-$CA75 obj3_step1
+bytes $CA76-$CA7D
+addrs $CA82-$CA83 obj4_groups
+addrs $CA84-$CA85 obj4_anims
+addrs $CA86-$CA89 obj4_steps
+codeptrs $CA8A-$CA8B obj4_step0
+bytes $CA8C-$CA92
+codeptrs $CA97-$CA98 obj4_step1
+bytes $CA99-$CAA0
+addrs $CAA5-$CAA6 obj5_groups
+addrs $CAA7-$CAA8 obj5_anims
+addrs $CAA9-$CAAC obj5_steps
+codeptrs $CAAD-$CAAE obj5_step0
+bytes $CAAF-$CABA
+codeptrs $CAF4-$CAF5 obj5_step1
+bytes $CAF6-$CB01
+addrs $CB3B-$CB3C obj6_groups
+addrs $CB3D-$CB3E obj6_anims
+addrs $CB3F-$CB40 obj6_steps
+codeptrs $CB41-$CB42 obj6_step0
+bytes $CB43-$CB4C
+addrs $CB86-$CB87 obj7_groups
+addrs $CB88-$CB89 obj7_anims
+addrs $CB8A-$CB8B obj7_steps
+codeptrs $CB8C-$CB8D obj7_step0
+bytes $CB8E-$CB94
+addrs $CB9C-$CB9D obj8_groups
+addrs $CB9E-$CB9F obj8_anims
+addrs $CBA0-$CBA5 obj8_steps
+codeptrs $CBA6-$CBA7 obj8_step0
+bytes $CBA8-$CBAE
+codeptrs $CBB3-$CBB4 obj8_step1
+bytes $CBB5-$CBC0
+codeptrs $CBD9-$CBDA obj8_step2
+bytes $CBDB-$CBE6
+addrs $CBFF-$CC00 obj9_groups
+addrs $CC01-$CC02 obj9_anims
+addrs $CC03-$CC08 obj9_steps
+codeptrs $CC09-$CC0A obj9_step0
+bytes $CC0B-$CC11
+codeptrs $CC16-$CC17 obj9_step1
+bytes $CC18-$CC23
+codeptrs $CC3C-$CC3D obj9_step2
+bytes $CC3E-$CC49
+addrs $CC62-$CC63 obj10_groups
+addrs $CC64-$CC65 obj10_anims
+addrs $CC66-$CC6B obj10_steps
+codeptrs $CC6C-$CC6D obj10_step0
+bytes $CC6E-$CC74
+codeptrs $CC79-$CC7A obj10_step1
+bytes $CC7B-$CC88
+codeptrs $CCA1-$CCA2 obj10_step2
+bytes $CCA3-$CCAF
+addrs $CCC8-$CCC9 obj11_groups
+addrs $CCCA-$CCCB obj11_anims
+addrs $CCCC-$CCCD obj11_steps
+codeptrs $CCCE-$CCCF obj11_step0
+bytes $CCD0-$CCD6
+addrs $CCFA-$CCFB obj12_groups
+addrs $CCFC-$CCFD obj12_anims
+addrs $CCFE-$CCFF obj12_steps
+codeptrs $CD00-$CD01 obj12_step0
+bytes $CD02-$CD0F
+addrs $CD19-$CD1A obj13_groups
+addrs $CD1B-$CD1C obj13_anims
+addrs $CD1D-$CD1E obj13_steps
+codeptrs $CD1F-$CD20 obj13_step0
+bytes $CD21-$CD2E
+
 bank 0F $E000
+
+# not referenced anywhere in this ROM (decodes cleanly, ends in RTS/JMP)
+code $E0A6
+code $E0AF
+code $E0B7
+code $E0C0
+code $E0D9
+code $E146
+code $E20C
+code $E21A
+code $E222
+code $E411
+code $E451
+code $E4A1
+code $E4B7
+code $E527
+code $E567
+code $E59D
+code $E5B4
+code $E776
+code $E78F
+code $EBC3
+code $EBCE
+code $EC2D
+code $EC6E
+code $EC7A
+code $EC86
+code $ED3D
+code $ED51
+code $ED66
+code $EDA4
+code $EDCF
+code $EDF6
+code $EE21
+code $EE5A
+code $EE97
+code $EED4
+code $EF15
+code $F099
+code $F1C1
+code $F1F6
+code $F228
+code $F25C
+code $F37B
+code $F397
+code $F6F0
+code $F70C
+code $F8FB
+noreturn $E1F0 jump_table
+code $F944 nmi_handler
+code $F9D1 irq_handler
+addrs $FFFA-$FFFF vectors
+
 bank 04 $8000
+
+# not referenced anywhere in this ROM (decodes cleanly, ends in RTS/JMP)
+code $8C64
+codeptrs $8812-$8819 snd_env_handlers
+codeptrs $881A-$8825 snd_channel_handlers
+codeptrs $8826-$882D snd_cmd_handlers
+codeptrs $9561-$9574 snd_ext_cmd_handlers
