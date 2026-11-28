@@ -58,8 +58,8 @@ Measured by `python3 tools/progress.py --write` (not estimated):
 <!-- PROGRESS START -->
 | Measure | Count | |
 |---|---|---|
-| Subroutines named | 70 / 230 | 30% |
-| Jump/branch targets named | 8 / 544 | 1% |
+| Subroutines named | 72 / 230 | 31% |
+| Jump/branch targets named | 9 / 544 | 1% |
 | RAM/register addresses named | 117 / 460 | 25% |
 | Data blocks described | 115 |  |
 | Code bytes traced (banks 04, 0E, 0F) | 16280 |  |

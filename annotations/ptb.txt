@@ -380,7 +380,10 @@ bank 04 $8000
 gfx $8000-$83FF nametable_0 ; playfield, copied to PPU $2000
 gfx $8400-$87FF nametable_1 ; copied to PPU $2C00; holds the opponent name list
 code $9824 sound_update ; called from nmi with bank 04 at $8000
-code $985B sound_start_request
+code $985B sound_start_request ; sound_request -> sound_request_map -> sound_start
+code $8BB3 sound_start
+label $8AE1 sound_request_map
+code $8CD1 sound_tick ; runs every frame after any new request
 
 # not referenced anywhere in this ROM (decodes cleanly, ends in RTS/JMP)
 code $8C64
