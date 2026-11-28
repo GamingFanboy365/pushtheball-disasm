@@ -259,7 +259,9 @@ class Disassembler:
 
     def operand(self, b, off, mn, mode, v):
         r = self.refs[b].get(off)
-        if r:
+        # a branch into another bank's segment cannot use a label: ca65
+        # cannot compute a relative distance between two segments
+        if r and not (mode == 'rel' and r[0] != b):
             if r[0] == 'sym':
                 return r[1]
             tb, t = r
@@ -329,11 +331,13 @@ class Disassembler:
                 n = m6502.MODES[mode][0]
                 opnd = self.operand(b, off, mn, mode, v)
                 text = m6502.MODES[mode][1].format(m=mn, v=opnd)
-                # inner labels inside the instruction
+                out.append('    %-30s; $%04X%s' % (text, addr, tail))
+                # a label that points inside this instruction (code that
+                # jumps into the middle of an instruction) is defined
+                # relative to the PC after it
                 for d in range(1, n + 1):
                     if addr + d in self.labels[b]:
-                        raise SystemExit('label inside instruction at $%04X' % (addr + d))
-                out.append('    %-30s; $%04X%s' % (text, addr, tail))
+                        out.append('%s = * - %d' % (self.labels[b][addr + d], n + 1 - d))
                 off += 1 + n
                 r = self.refs[b].get(off - 1 - n)
                 stop = mn == 'jsr' and r and r[0] != 'sym' and \
@@ -410,10 +414,12 @@ class Disassembler:
             return off
         width = 16 if k == 'gfx' else 8
         line = []
+        start = off
         while off <= end:
-            if off != base and line and (base + off) in self.labels[b]:
-                out.append('    .byte ' + ','.join(line) + t())
-                line = []
+            if off != start and (base + off) in self.labels[b]:
+                if line:
+                    out.append('    .byte ' + ','.join(line) + t())
+                    line = []
                 out.append('%s:' % self.labels[b][base + off])
             line.append(hexb(self.byte(b, off)))
             off += 1
