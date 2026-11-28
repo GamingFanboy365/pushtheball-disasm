@@ -1,0 +1,13 @@
+name: selftest
+on: [push, pull_request]
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cc65
+        run: sudo apt-get update && sudo apt-get install -y cc65
+      - name: Round-trip synthetic ROMs
+        run: python3 tools/selftest.py --count 30
+      - name: Annotation file parses
+        run: python3 -c "import sys; sys.path.insert(0,'tools'); import annotations; annotations.parse('annotations/ptb.txt')"
