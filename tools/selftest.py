@@ -58,6 +58,11 @@ def synth(rng):
             if off > 0x1E00:
                 break
             del start
+    # runs of fill bytes, which the generator writes with .res
+    for bank in (4, 14, 15):
+        at = bank * 0x2000 + rng.randrange(0x1C00, 0x1D00)
+        fill = bytes([rng.choice((0, 0xFF))]) * rng.randrange(16, 200)
+        prg[at:at + len(fill)] = fill
     # vectors in the last bank
     for v in (0x1FFA, 0x1FFC, 0x1FFE):
         b, a = rng.choice([e for e in entries if e[0] in (14, 15)])

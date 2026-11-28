@@ -196,6 +196,12 @@ class Disassembler:
     def name_labels(self):
         n = self.rom.nbanks
         taken = {}
+        # annotated code entries without a name still get a label
+        for b in range(n):
+            for addr, name in self.ann.banks[b]['code'].items():
+                if name is None and addr not in self.ann.banks[b]['labels']:
+                    self.ann.banks[b]['labels'][addr] = (
+                        'sub_%04X' % addr if b in self.fixed else 'sub_%02X_%04X' % (b, addr))
         # annotated names first
         for b in range(n):
             for addr, name in self.ann.banks[b]['labels'].items():
@@ -339,7 +345,21 @@ class Disassembler:
                 k, end, extra = dk
                 off = self.emit_data(b, off, k, end, extra, out, tail)
                 continue
-            pending.append(self.byte(b, off))
+            run = 1
+            v = self.byte(b, off)
+            while off + run < BANK and self.kind[b][off + run] is None and \
+                    self.byte(b, off + run) == v and \
+                    (base + off + run) not in self.labels[b] and \
+                    (base + off + run) not in bk['pre'] and \
+                    (base + off + run) not in bk['eol'] and \
+                    (off + run) not in self.datakind[b]:
+                run += 1
+            if run >= 16 and not eol:
+                flush()
+                out.append('    .res %d, %s' % (run, hexb(v)))
+                off += run
+                continue
+            pending.append(v)
             if eol:
                 flush()
                 out[-1] += tail
