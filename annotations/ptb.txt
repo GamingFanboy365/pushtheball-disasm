@@ -111,6 +111,14 @@ ram $60E0 obj_cel_time
 ram $60F0 obj_cel_index
 ram $6100 obj_cel_count
 ram $6170 obj_flags ; bit 7 needs step lookup, bit 6 active, bit 5 frozen, bit 4 hold cel
+ram $61B0 obj_hp ; $FF = cannot be hurt; lowered by the other object's obj_damage on contact
+ram $61C0 obj_damage
+ram $61D0 obj_collide ; low nibble non-zero: takes part in collision checks
+ram $61E0 obj_hit_by ; bit 6 set on contact, low bits: slot of the other object; bit 6 cleared every frame
+ram $6260 obj_box_left ; hitbox extents around obj_x/obj_y
+ram $6270 obj_box_up
+ram $6280 obj_box_right
+ram $6290 obj_box_down
 ram $6200 obj_cels_ptr_lo
 ram $6210 obj_cels_ptr_hi
 ram $6220 obj_update_lo
@@ -121,6 +129,14 @@ ram $64DF sound_request ; $FF none; anything else is handled once by the sound d
 window $8000 04
 
 bank 0E $C000
+bytes $C000 screen_count
+addrs $C001-$C002 screen_table ; one screen header
+bytes $C003-$C00C screen0_header ; map mode, $2010 bits, $57, $56, CHR $0000, CHR $0800, $2018 bits, $54, nametable index (2 bytes)
+addrs $C00D-$C00E screen0_palette_ptr
+bytes $C00F-$C08E screen0_palette ; 64 pairs (colour, extended byte) for $0400-$047F / $0480-$04FF
+code $C12E load_screen ; palette, CHR banks, nametables from the screen header
+code $C2D1 draw_screen_nametables
+code $C33E copy_nametable ; 1 KiB raw nametable from bank 4+n/8 at $8000+(n&7)*$400 to PPU ($00/$01)
 
 # not referenced anywhere in this ROM (decodes cleanly, ends in RTS/JMP)
 code $C484
@@ -132,10 +148,26 @@ code $D8BD
 code $D8E8
 code $DA44
 codeptrs $C0D7-$C0E4 game_state_table
-codeptrs $C123-$C128
-bytes $C129-$C12B
+
+code $C0C4 run_game_state
+code $C110 state_play ; sub-states through play_substate_table
+code $D812 play_dispatch
+code $C63A box_center_a
+code $C641 box_center_a_x
+code $C669 box_center_a_y
+code $C691 box_center_b
+code $C698 box_center_b_x
+code $C6C0 box_center_b_y
+code $C6E8 boxes_overlap ; carry set when the two hitboxes overlap
+code $C74B record_contact ; marks both obj_hit_by and applies obj_damage to obj_hp
+code $C7AE collide_0_with_1to8
+code $C7D9 collide_0_with_9 ; on alternate frames
+code $C83D collide_1to8_with_9 ; on alternate frames
+code $C8AC clear_contact_flags
+codeptrs $C123-$C128 play_variant_handlers ; three identical entries
+bytes $C129-$C12B play_variant_bank ; PRG bank (x2) for $A000, three identical entries
 codeptrs $C2D8-$C2DF
-codeptrs $D819-$D834
+codeptrs $D819-$D834 play_substate_table
 
 # object types: type -> groups -> animations -> steps -> step record
 addrs $C900-$C91B obj_type_table ; per object type ($6000,x): its group table
@@ -285,12 +317,70 @@ code $F397
 code $F6F0
 code $F70C
 code $F8FB
-noreturn $E1F0 jump_table
-code $F944 nmi_handler
-code $F9D1 irq_handler
+noreturn $E1F0 jump_table ; A = index into the words after the JSR
+
+# boot, vectors, interrupts
+bytes $E000-$E006 launcher_table ; one entry: count, then $4100 ... $2018 values pushed by launcher_restart
+code $E007 launcher_restart ; Y = launcher_table entry. Copies the stub at $E075 to $0100, sets the OneBus banking from the table and jumps through the reset vector. Reached when a game-over object finishes, so here it restarts the game.
+code $E075 launcher_stub ; runs from $0100 after launcher_restart copies it there
+code $FFD4 reset ; clears PRG-RAM $6000-$7FFF and RAM $0000-$07FF, sets PRG mode, then boot
+code $F79F boot ; reads $01FD-$01FF (always 0 after reset's clear) as launcher parameters
+code $F84A main_loop
+code $F91D nmi ; saves registers, runs the RAM NMI vector, then the sound driver from bank 04
+code $F940 call_nmi_vector
+code $F944 nmi_video ; skips the per-frame uploads when main_loop has not finished (bit 7 of $3E)
+code $F9BD irq
+code $F9CD call_irq_vector
+code $F9D1 irq_split ; mid-frame scroll / PPU control change; only armed if irq_enable ($47) is set, which nothing does
+code $E48F arm_scanline_irq
+
+# frame helpers
+code $E0C8 rng_next ; seed = seed * 21 + 1
+code $E10D fill_bytes ; write $00 to ($02), length in $06/$07
+code $E0D9 copy_bytes ; ($04) -> ($02), length in $06/$07; not called
+code $E134 wait_frame ; waits for the NMI frame counter to change
+code $E13B wait_vblank
+code $E146 wait_vblank_end ; not called
+code $E151 upload_palette ; DMA 128 bytes from $0400 to palette RAM ($3F00 on PAL, $3F01 otherwise)
+code $E1A4 flush_vram_queue
+code $E205 set_game_state ; A -> game_state
+code $E231 set_prg_8000 ; $4107 = $30 / 2
+code $E238 set_prg_a000 ; $4108 = $31 / 2
+code $E23F write_chr_banks ; $41-$46 -> $2016/$2017/$2012-$2015
+code $E25E read_pads
+code $E262 read_pads_debounced ; reads twice, keeps the result only if both reads agree
+code $E27E update_pad_edges
+code $E298 read_pads_raw
+code $E2C3 burst_row_upload ; 32 bytes from the stack page to VRAM, PPU increment 1
+code $E36D burst_column_upload ; same with PPU increment 32
+code $E73C pause_check ; Start pauses; while paused only sprites are redrawn
+code $F629 hide_all_sprites
+code $F3D4 draw_objects ; builds OAM from every active object's cel
+code $F448 draw_object_cel ; cel record from the object's bank: $8A00/$8B00 table at $8000
+code $F47F load_cel_hitbox ; cel record bytes 10-17
+code $F4B1 load_cel_chr ; cel record word 0 / 64 = first 1 KiB CHR bank, put in sprite slots from $6410
+code $F51D load_cel_palettes ; up to four 16-colour sprite palettes from the cel record
+code $EC11 clear_all_objects
+
+# object system
+code $E87B obj_lookup_step ; follows obj_type_table to the step record and loads it into the slot
+code $E945 obj_run_update ; JMP (obj_update)
+code $E953 obj_clear_slot
+code $E990 obj_animate ; advances cel tick / cel index from the record's cel time and count
+code $E9F4 obj_move
+code $ED28 obj_anim_last_tick ; Z set on the last tick of the last cel
+code $F883 obj_lookup_all
+code $F89D obj_move_all
+code $F8AF obj_update_slot0
+code $F8C9 obj_update_slots_1_15
+code $F8E3 obj_animate_all
 addrs $FFFA-$FFFF vectors
 
 bank 04 $8000
+gfx $8000-$83FF nametable_0 ; playfield, copied to PPU $2000
+gfx $8400-$87FF nametable_1 ; copied to PPU $2C00; holds the opponent name list
+code $9824 sound_update ; called from nmi with bank 04 at $8000
+code $985B sound_start_request
 
 # not referenced anywhere in this ROM (decodes cleanly, ends in RTS/JMP)
 code $8C64
