@@ -1,0 +1,7 @@
+# Push the Ball annotations.  Format: see tools/annotations.py.
+
+window $8000 04
+
+bank 0E $C000
+bank 0F $E000
+bank 04 $8000

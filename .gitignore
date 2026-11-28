@@ -1,0 +1,7 @@
+# generated from your ROM; never commit
+build/
+*.nes
+*.NES
+*.unf
+*.zip
+__pycache__/
