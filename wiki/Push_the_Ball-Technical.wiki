@@ -1,0 +1,125 @@
+{{DISPLAYTITLE:Push the Ball/Technical}}
+This page covers the internals of '''[[Push the Ball]]''': the hardware it runs on, how the ROM is laid out, and how the program works. Addresses are CPU addresses unless noted. ROM file offsets assume a 16-byte NES 2.0 header.
+
+== ROM ==
+{| class="wikitable"
+! Property !! Value
+|-
+| Size || 131,088 bytes (16-byte header + 128 KiB)
+|-
+| SHA-1 || <code>99443e0c5ea14358dad635cfe4a120b98aee2777</code>
+|-
+| Header || NES 2.0, mapper 256, submapper 15, console type VT03
+|-
+| Cartridge RAM || 8 KiB at <code>$6000-$7FFF</code>
+|}
+
+== Hardware ==
+=== Scrambled opcodes ===
+Every opcode byte is stored with bits 5 and 6 swapped; the CPU swaps them back as it fetches each opcode. Operands and data are stored normally. The game never turns this off.
+
+=== Banking ===
+{| class="wikitable"
+! Register !! Use
+|-
+| <code>$410B</code> || <code>$0A</code> at reset: sixteen 8 KiB banks; <code>$8000-$FFFF</code> writes ignored
+|-
+| <code>$4107</code> || 8 KiB PRG bank at <code>$8000</code> (shadow <code>$30</code> = bank × 2)
+|-
+| <code>$4108</code> || 8 KiB PRG bank at <code>$A000</code> (shadow <code>$31</code>); always bank 12
+|-
+| <code>$2016</code>, <code>$2017</code> || 2 KiB CHR banks at PPU <code>$0000</code>, <code>$0800</code> (background)
+|-
+| <code>$2012</code>-<code>$2015</code> || 1 KiB CHR banks at PPU <code>$1000</code>-<code>$1C00</code> (sprites)
+|}
+<code>$C000-$FFFF</code> are fixed to banks 14 and 15. The six CHR shadows (<code>$41-$46</code>) are written to the registers every frame.
+
+=== 16-colour mode ===
+<code>$2010 = $06</code> switches both background and sprites to 16-colour tiles. A tile is 32 bytes: an ordinary 2-bit tile followed by planes 2 and 3. A 1 KiB CHR bank number ''N'' therefore covers 2 KiB of ROM at ''N'' × <code>$800</code>. Pixel ''p'' with palette ''a'' uses palette entry <code>(p >> 2) << 5 | sprite << 4 | a << 2 | (p & 3)</code>. Bit 7 of <code>$2010</code> stays clear, so palette entries are ordinary NES colour numbers.
+
+=== Palette DMA ===
+The game builds a 128-byte palette at <code>$0400</code>. It sends it to the PPU by writing <code>$0F</code> to <code>$4034</code> and <code>$04</code> to <code>$4014</code>, which DMAs to <code>$2007</code> instead of sprite memory. The upload starts at <code>$3F00</code> on PAL consoles (<code>$4119</code> bits 3-4 set) and at <code>$3F01</code> otherwise.
+
+=== Scanline IRQ ===
+An MMC3-style IRQ at <code>$4101-$4104</code> and a mid-frame split handler exist, but the IRQ is only armed when <code>$47</code> is non-zero, and nothing sets it.
+
+== ROM layout ==
+{| class="wikitable"
+! Bank !! Mapped at !! Contents
+|-
+| 00-03 || PPU || 16-colour tiles: CHR banks 0-11 sprites, 12-15 table screen
+|-
+| 04 || <code>$8000</code> || Two raw nametables (<code>$8000</code>, <code>$8400</code>), sound driver
+|-
+| 05-0A, 0D || <code>$8000</code> || Read during play; not decoded
+|-
+| 0B || <code>$8000</code> || Animation cels (table at <code>$8A00</code>) and sprite palettes
+|-
+| 0C || <code>$A000</code> || Mapped permanently; not decoded
+|-
+| 0E || <code>$C000</code> || Screen header, game states, object tables, object code
+|-
+| 0F || <code>$E000</code> || Engine: interrupts, banking, VRAM queue, input, objects, sprites; reset at <code>$FFD4</code>
+|}
+
+== Program ==
+=== Main loop and NMI ===
+<code>main_loop</code> (<code>$F84A</code>) runs, once per frame: sprite clearing, input, object step lookup, movement, the game state, collisions, object updates and animation, and sprite drawing. It then waits for the frame counter (<code>$26</code>) to change. The NMI (<code>$F91D</code>) jumps through a RAM vector (<code>$3C</code>) to <code>nmi_video</code>. That routine skips the video updates if the main loop has not finished (bit 7 of <code>$3E</code>). It then runs the sound driver from bank 04.
+
+=== Game states ===
+<code>$2F</code> holds the state (high nibble) and sub-state (low nibble). State 0 initialises and passes through states 1 and 2 to state 4. State 4 runs the match through fourteen sub-states, among them:
+{| class="wikitable"
+! Sub-state !! Action
+|-
+| <code>$44</code> || clear the match variables
+|-
+| <code>$45</code> || load the table screen, palette and CHR banks; copy the opponent's name to the sign
+|-
+| <code>$46</code> || spawn the objects, including the opponent
+|-
+| <code>$47</code> || play; Start pauses
+|-
+| <code>$4A</code> || spawn PASS
+|-
+| <code>$4C</code> || spawn FAIL
+|}
+
+=== Objects ===
+Sixteen object slots are kept as parallel 16-byte arrays in cartridge RAM (<code>$6000-$63FF</code>, indexed by X). The type in <code>$6000,x</code> leads through four tables to a step record:
+# <code>obj_type_table</code> (<code>$C900</code>) gives the type's group table;
+# the group table, indexed by the high nibble of <code>$6020,x</code>, gives an animation table;
+# the animation table, indexed by the low nibble, gives a step table;
+# the step table, indexed by <code>$6010,x</code>, gives the step record.
+
+A step record holds an update routine (called every frame), the frames per cel, the cel count, and the list of cels.
+
+{| class="wikitable"
+! Type !! Object
+|-
+| 7 || Opponent select cursor (never spawned)
+|-
+| 8, 9, 10 || Nerual, Lexan, Skip
+|-
+| 12 || FAIL (restarts the game when its animation ends)
+|-
+| 13 || PASS (moves to the next opponent; after the third, restarts)
+|}
+
+=== Cels ===
+A cel record in bank 0B holds:
+* the first tile number (÷ 64 gives the 1 KiB CHR bank loaded into the object's sprite slots);
+* four sprite palette pointers;
+* an 8-byte hitbox (up, left, down, right extents and four more bytes);
+* a sprite list of Y, X, tile and attribute.
+
+All sprites are 8×16. Hitboxes are compared each frame by <code>boxes_overlap</code>. A contact lowers each object's hit points (<code>$61B0,x</code>) by the other's damage value (<code>$61C0,x</code>).
+
+=== Opponents and score ===
+<code>$05D2</code> is the opponent index (0-2). <code>spawn_opponent</code> (<code>$DB09</code>) turns it into object type 8, 9 or 10. <code>show_opponent_name</code> copies the matching name from the second nametable into the sign. The player's tally is <code>$05D9-$05DE</code> and the opponent's is <code>$05D3-$05D8</code>; when one is full, the state changes to <code>$4A</code> or <code>$4C</code>.
+
+== Multicart leftovers ==
+<code>$E000-$E0A0</code> hold a launcher that sets the OneBus outer banks from a one-entry table, copies a stub to <code>$0100</code> and jumps through the reset vector. The game uses it to restart. At boot the game reads <code>$01FD-$01FF</code> as if a menu had left settings on the stack. The reset code clears RAM first, so the values are always 0.
+
+== See also ==
+* [[Push the Ball]]
+* [[Push the Ball/Unused content (technical)]]

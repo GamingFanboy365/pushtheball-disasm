@@ -55,6 +55,8 @@ console type).
   multicart leftovers, routines nothing calls)
 * [docs/patches.md](docs/patches.md): IPS patches, e.g. choosing the
   opponent
+* [wiki/](wiki/): MediaWiki articles, general and technical, on the game
+  and its unused content
 * [docs/mmc3-conversion.md](docs/mmc3-conversion.md): the OneBus → MMC3
   conversion, why MMC3 rather than UNROM/MMC1, and how it was checked
 

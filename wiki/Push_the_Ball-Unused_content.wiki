@@ -1,0 +1,28 @@
+{{DISPLAYTITLE:Push the Ball/Unused content}}
+'''[[Push the Ball]]''' contains several things that the finished game never shows, or only half uses.
+
+== Opponent select ==
+The game has a cursor for choosing between its three opponents. Left and right move it, and A confirms. Nothing in the game ever creates the cursor, so the opponents always come in the same order: Nerual, then Lexan, then Skip.
+
+Even if the cursor were switched on, it would not work as it stands: confirming a choice clears it again straight away. A fan patch restores the choice differently: hold Left or Right when a game begins.
+
+== Extra poses ==
+Lexan has two poses that no part of the game uses: one with a hand resting on the table, and one waving.
+
+A few other picture slots are empty, and two small puck images are never used.
+
+== Missing title and menus ==
+The game's first states, where a title screen or menu would normally go, now do nothing except pass straight on to the match. Two further states contain no code at all.
+
+== Leftovers from a multi-game cartridge ==
+The game carries a small launcher of the kind a menu cartridge uses to start one of its games. It also reads start-up settings that such a menu would have left behind. In the single game these settings are always empty. The launcher is reused to restart the game after a loss or after the last opponent.
+
+== Unused split-screen effect ==
+The game has code for changing the screen's scroll part-way down the picture, a common way to show a fixed score bar. It is never switched on.
+
+== Unused library code ==
+About fifty small routines in the program are never called, among them a multiply routine and memory-copy helpers. They look like parts of a shared toolkit that came along with the game.
+
+== See also ==
+* [[Push the Ball/Unused content (technical)]]
+* [[Push the Ball]]

@@ -1,0 +1,72 @@
+{{DISPLAYTITLE:Push the Ball/Unused content (technical)}}
+Details of the unused and cut content in '''[[Push the Ball]]'''. "Never called" means that no instruction refers to it and no pointer table the program follows contains it.
+
+== Opponent select cursor ==
+{| class="wikitable"
+! Piece !! Address !! Notes
+|-
+| Spawn (object type 7) || <code>$DA44</code> || never called
+|-
+| Update routine || <code>$CB95</code> || via type 7's step record; cel 21 (an arrow)
+|-
+| Placement || <code>$D4A1</code> || Y position <code>$1A</code>, <code>$60</code> or <code>$BA</code> from <code>$05D2</code>
+|-
+| Input || <code>$D4B8</code> || Left/Right change <code>$05D2</code> (0-2, sound <code>$15</code>); A clears the cursor and sets state <code>$44</code>
+|}
+State <code>$44</code> starts by calling <code>$DA9A</code>, which clears <code>$05D2</code>, so a confirmed choice would be lost.
+
+The ''choose_opponent'' IPS patch reroutes that call. New code at <code>$FF00</code> (unused fill) calls <code>$DA9A</code>, then sets <code>$05D2</code> from the held direction. On the original cartridge, the patch's opcodes are stored with bits 5 and 6 swapped like every other opcode.
+
+== States never entered ==
+{| class="wikitable"
+! State !! Handler !! Notes
+|-
+| <code>$1x</code> || <code>$C0FD</code> || passes on to state 2
+|-
+| <code>$2x</code> || <code>$C103</code> || passes on to state 4
+|-
+| <code>$3x</code> || <code>$C109</code> || sets state 4; nothing sets state 3
+|-
+| <code>$5x</code>, <code>$6x</code> || <code>$C12C</code>, <code>$C12D</code> || <code>RTS</code> only; never set
+|-
+| <code>$41</code>-<code>$43</code>, <code>$48</code>, <code>$49</code> || sub-state table <code>$D819</code> || no reachable code sets them
+|}
+
+== Tables that do nothing ==
+<code>$C123</code> (handlers) and <code>$C129</code> (PRG bank) have three entries each, all identical. Their index <code>$0500</code> is never written after boot.
+
+== Unused cels ==
+The object step records use cels <code>$00-$0D</code>, <code>$10-$1B</code> and <code>$22-$36</code>. The cel table in bank 0B also holds:
+{| class="wikitable"
+! Cel !! Contents
+|-
+| 14, 15 || one sprite each from the puck set
+|-
+| 28-33 || empty (no sprites)
+|-
+| 55, 56 || Lexan: hand on the table; waving
+|}
+
+== Multicart launcher and boot parameters ==
+* <code>$E000-$E006</code>: a one-entry table of OneBus register values.
+* <code>$E007</code>: copies the stub at <code>$E075</code> to <code>$0100</code>. The stub writes <code>$4100</code>, <code>$410B</code>, <code>$410A</code>, <code>$4109</code>-<code>$4107</code>, <code>$201A</code> and <code>$2018</code>, then jumps through <code>($FFFC)</code>.
+* <code>$F79F</code> reads <code>$01FD</code>, <code>$01FE</code> and <code>$01FF</code> into <code>$25</code>, <code>$48</code> and <code>$49</code>. <code>$FFD4</code> clears RAM before that, so all three are 0.
+* <code>$48</code> would offset the CHR banks of the screen and of every cel; <code>$49</code> is never read.
+
+== Scanline IRQ ==
+<code>$E48F</code> arms the IRQ (<code>$4101</code>, <code>$4102</code>, <code>$4104</code>) only if <code>$47</code> is non-zero, and nothing writes <code>$47</code>. The handler at <code>$F9D1</code> waits briefly, then reloads the PPU address, scroll and <code>$2000</code>/<code>$2001</code> from <code>$1C-$23</code>.
+
+== Never-called routines ==
+About fifty, listed in the disassembly's annotation file. Among them:
+* a byte stack at <code>$0600</code> with its pointer in <code>$0D</code> (<code>$E0A1-$E0C7</code>);
+* <code>$E0D9</code>, a memory copy;
+* <code>$E146</code>, a wait for the end of vblank;
+* <code>$E4A1</code>, an 8×8 multiply;
+* <code>$E20C-$E22D</code>, state setters.
+
+== Write-only variable ==
+<code>$2E</code> is cleared on every state change and never read.
+
+== See also ==
+* [[Push the Ball/Unused content]]
+* [[Push the Ball/Technical]]
