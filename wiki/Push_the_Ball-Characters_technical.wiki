@@ -29,7 +29,7 @@ Each opponent type has three step records: an idle cel and two animations played
 |-
 | 9 (Lexan) || cel 52 || 52, 54 alternating || 52, 53 alternating
 |-
-| 10 (Skip) || cel 34 || 35-40, 36, 35 (eyes light up) || 41-44, 43, 42, 41 (mouth opens and closes)
+| 10 (Skip) || cel 34 || 35-40, 36, 35 (eyes light up in 37-38 and fade in 39-40) || 41-44, 43, 42, 41 (hands at the bottom of the robe in 41; raised beside a white mouth that opens to show teeth in 42-44)
 |}
 
 == Size ==
