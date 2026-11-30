@@ -133,7 +133,7 @@ Positions, velocities and accelerations are 24-bit. <code>obj_integrate_y</code>
 * a drum channel that starts noise sounds or DMC samples;
 * a sound-effect channel that borrows pulse 1.
 
-Music is a byte stream: notes with a length, rests, instrument/envelope/octave/transpose commands, loops and calls. Requests from the game: <code>$11</code> paddle hit, <code>$12</code> opponent scores, <code>$14</code> player scores, <code>$15</code> pause, <code>$FE</code> stop all. Only the standard APU registers are used. The disassembly's <code>docs/sound.md</code> has the full format.
+Music is a byte stream: notes with a length, rests, instrument/envelope/octave/transpose commands, loops and calls. The match music is sound <code>$29</code> (request <code>$01</code>): 1280 frames per pass on both pulse channels, looping. Sound <code>$28</code> is never requested. Requests from the game: <code>$11</code> paddle hit, <code>$12</code> opponent scores, <code>$14</code> player scores, <code>$15</code> pause, <code>$FE</code> stop all. Only the standard APU registers are used. The disassembly's <code>docs/sound.md</code> has the full format.
 
 == Multicart leftovers ==
 <code>$E000-$E0A0</code> hold a launcher that sets the OneBus outer banks from a one-entry table, copies a stub to <code>$0100</code> and jumps through the reset vector. The game uses it to restart. At boot the game reads <code>$01FD-$01FF</code> as if a menu had left settings on the stack. The reset code clears RAM first, so the values are always 0.

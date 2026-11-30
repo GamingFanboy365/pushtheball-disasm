@@ -30,11 +30,13 @@ committed.  Output:
                           palettes the cels load
   palettes/palettes.txt   the same as NES colour numbers
   objects.txt             object types -> animations -> step records
+  music/sound_NN.txt      every song and sound effect as a note listing
+                          (tools/music_listing.py); music/index.txt lists
+                          them with the request numbers that start them
   banks/bank_NN.bin       each 8 KiB PRG bank as stored (opcodes scrambled)
 
 Colours are an approximation (tools/nescolor.py), not any particular TV or
-emulator palette.  Sound and the unidentified data banks are only dumped
-raw: their formats are not decoded yet.
+emulator palette.
 """
 import argparse
 import hashlib
@@ -308,6 +310,10 @@ def main():
                           ' '.join('%02X' % v for v in cl_)))
             p += 2
     open(os.path.join(out, 'objects.txt'), 'w').write('\n'.join(txt) + '\n')
+
+    # music and sound effects as note listings
+    import music_listing
+    music_listing.write_listings(data, os.path.join(out, 'music'))
 
     n = sum(len(f) for _, _, f in os.walk(out))
     print('wrote %d files to %s' % (n, out))

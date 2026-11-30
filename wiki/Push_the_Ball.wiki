@@ -34,7 +34,7 @@ Pressing Start pauses the game; "PAUSE" appears on the table.
 Lexan is drawn much like Bejin, an opponent in ''Shufflepuck Café''.
 
 == Sound ==
-The game has background music on the two square-wave channels and the triangle, with drums. There are short sound effects for hitting the puck, each side scoring and pausing. It uses only the console's standard sound channels.
+One tune, about 21 seconds long, loops through every match. It plays on the two square-wave channels. There are short sound effects for hitting the puck, each side scoring and pausing. The game uses only the console's standard sound channels. A second, shorter tune and a few effects are in the game but never played (see [[Push the Ball/Unused content]]).
 
 == Graphics ==
 The game uses the console's 16-colour tile mode, so its pictures have finer shading than a standard NES game could show in the same space. In practice it uses few colours: every 16-by-16-pixel area of the table screen uses at most three colours plus black. That is why the game converts to a standard NES cartridge with almost no visible change (see [[#Conversions]]).

@@ -7,8 +7,31 @@ frame. The game asks for a sound by writing a number to `sound_request`
 (`$8AE1`, 48 entries) to a sound number, and `sound_start` (`$8BB3`) begins
 it. `sound_tick` (`$8CD1`) then runs `snd_channel_tick` for every channel.
 
-The game itself requests `$00`, `$01`, `$11` (paddle hits), `$12` (opponent
-scores), `$14` (player scores), `$15` (pause, menu cursor) and `$FE`.
+The game requests `$01`, `$11`, `$12`, `$14`, `$15` and `$FE`; nothing
+requests the others.
+
+## The sounds
+
+`python3 tools/music_listing.py ptb.nes` (also run by
+`tools/extract_assets.py`) writes every sound as a note listing to
+`build/assets/music/`. Lengths are for one pass, up to the end or the
+point where the song loops.
+
+| Sound | Request | Channels | Length | Use |
+|---|---|---|---|---|
+| `$29` | `$01` | pulse 1, pulse 2 | 1280 frames (21.3 s), loops | match music, started when the table screen loads (`$D86A`) |
+| `$28` | `$00` | pulse 1, pulse 2 | 640 frames (10.7 s), loops | never requested |
+| `$07` | `$11` | effects, noise | short | paddle hits the puck (`$CE7F`, `$D1DF`, `$D77C`) |
+| `$08` | `$12` | noise | short | the opponent scores (`$D02E`) |
+| `$0A` | `$14` | effects | short | the player scores (`$CFD4`) |
+| `$0B` | `$15` | effects | short | pause (`$DB51`) and the unused select cursor |
+| `$06` | `$10` | effects, noise | short | never requested |
+| `$09` | `$13` | noise | short | never requested |
+| `$01`-`$05` | - | noise | short | drum sounds; neither song has a drum part, so never heard |
+
+Neither song uses the triangle or the drum channel. In both, each channel
+adds up to the same length per pass, which is a check that the listings
+follow the data the way the driver does.
 
 ## Channels
 

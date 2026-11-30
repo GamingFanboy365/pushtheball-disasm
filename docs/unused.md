@@ -69,6 +69,15 @@ the cel table but no step record uses them:
   0 here. `boot_param_1FE` would shift the screen's and every cel's CHR
   banks (`load_screen`, `load_cel_chr`); `boot_param_1FF` is never read.
 
+## Sounds never played
+
+The game requests only `$01`, `$11`, `$12`, `$14`, `$15` and `$FE` (see
+[sound.md](sound.md)), so these are never heard:
+* song `$28` (request `$00`): 640 frames on both pulse channels, looping;
+* effects `$06` (request `$10`) and `$09` (request `$13`);
+* the drum sounds `$01-$05`: the drum channel would start them, but neither
+  song has a drum part.
+
 ## Hardware features set up but never used
 
 * Scanline IRQ: `arm_scanline_irq` only arms it when `irq_enable` (`$47`) is

@@ -19,6 +19,7 @@ python3 tools/build.py                            # source in build/src/, ROM in
 python3 tools/convert_mmc3.py ptb.nes --report    # NES MMC3 version in build/ptb_mmc3.nes
 python3 tools/extract_assets.py ptb.nes           # tiles, screens, metasprites, palettes in build/assets/
 python3 tools/make_ips.py ptb.nes                 # IPS patches in build/patches/
+python3 tools/music_listing.py ptb.nes            # songs and effects as note listings
 python3 tools/selftest.py                         # no ROM needed
 ```
 
@@ -80,7 +81,6 @@ Measured by `python3 tools/progress.py --write` (not estimated):
 ## TODO
 
 * Name the remaining jump/branch targets inside routines.
-* Decode the music data in bank 0E into readable note listings.
 * Check the 7-goals-to-win observation from play against the tally code,
   which counts 15 per side.
 * Compare the puck physics and opponent behaviour with Shufflepuck Café.

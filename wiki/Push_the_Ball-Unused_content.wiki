@@ -17,6 +17,9 @@ The game's first states, where a title screen or menu would normally go, now do 
 == Leftovers from a multi-game cartridge ==
 The game carries a small launcher of the kind a menu cartridge uses to start one of its games. It also reads start-up settings that such a menu would have left behind. In the single game these settings are always empty. The launcher is reused to restart the game after a loss or after the last opponent.
 
+== Unused music and sounds ==
+A second tune, about 11 seconds long and looping, is never played; perhaps it was meant for a title screen. Two short sound effects and five drum sounds are never heard either: the sound system can play drums, but neither tune has a drum part.
+
 == Unused split-screen effect ==
 The game has code for changing the screen's scroll part-way down the picture, a common way to show a fixed score bar. It is never switched on.
 

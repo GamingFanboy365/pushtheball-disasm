@@ -51,6 +51,20 @@ The object step records use cels <code>$00-$1B</code> and <code>$22-$36</code>. 
 * <code>$F79F</code> reads <code>$01FD</code>, <code>$01FE</code> and <code>$01FF</code> into <code>$25</code>, <code>$48</code> and <code>$49</code>. <code>$FFD4</code> clears RAM before that, so all three are 0.
 * <code>$48</code> would offset the CHR banks of the screen and of every cel; <code>$49</code> is never read.
 
+== Sounds never requested ==
+The game writes only <code>$01</code>, <code>$11</code>, <code>$12</code>, <code>$14</code>, <code>$15</code> and <code>$FE</code> to <code>sound_request</code> (<code>$64DF</code>). Never played:
+{| class="wikitable"
+! Sound !! Request !! Contents
+|-
+| <code>$28</code> || <code>$00</code> || song: pulse 1 and 2, 640 frames per pass, data at <code>$DC24</code>
+|-
+| <code>$06</code> || <code>$10</code> || effect: pulse 1 effects and noise
+|-
+| <code>$09</code> || <code>$13</code> || effect: noise
+|-
+| <code>$01</code>-<code>$05</code> || - || drum sounds (noise); started only from a drum part, and neither song has one
+|}
+
 == Scanline IRQ ==
 <code>$E48F</code> arms the IRQ (<code>$4101</code>, <code>$4102</code>, <code>$4104</code>) only if <code>$47</code> is non-zero, and nothing writes <code>$47</code>. The handler at <code>$F9D1</code> waits briefly, then reloads the PPU address, scroll and <code>$2000</code>/<code>$2001</code> from <code>$1C-$23</code>.
 
