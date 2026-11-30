@@ -1,0 +1,27 @@
+{{DISPLAYTITLE:Push the Ball/Objects}}
+The things that move and appear on the table in '''[[Push the Ball]]'''.
+
+== The table ==
+A long table seen from the player's end, with a grid painted on its black surface and gold-and-blue rails. It stands in a bar: lamps on the wall, shelves of bottles, a green box, two goblets, a potted plant and two pillars with a blue-and-gold chevron pattern. The table screen never changes; only the opponent standing in the doorway does.
+
+== Paddles ==
+The player's paddle is a flat, light-blue slab at the near end of the table. The game has eight sizes of it, and it is drawn smaller when it moves up the table, away from the player. The opponent holds a much smaller bar at the far end.
+
+== The puck ==
+A small golden puck, drawn in several sizes. How the game picks the size has not been worked out yet.
+
+== Glass cracks ==
+When a goal is scored, a pattern of cracks spreads across the glass at the end where the puck went in: a small one at the far end, a large one at the near end. The point is added to the score when the crack animation finishes.
+
+== Signs and messages ==
+* '''Name sign''': top left; the opponent's name and "Visine".
+* '''PAUSE''': appears on the table while the game is paused.
+* '''PASS''': flashes when the player wins a match; the next opponent follows.
+* '''FAIL''': flashes when the player loses a match; the game starts over.
+
+== Rail markers ==
+Two small round markers sit on the table's rails: a red one near the front, which switches to yellow in one of its animations, and a tiny one at the far end. What they show has not been worked out yet.
+
+== See also ==
+* [[Push the Ball/Objects (technical)]]
+* [[Push the Ball/Characters]]

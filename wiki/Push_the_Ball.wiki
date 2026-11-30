@@ -19,6 +19,8 @@ Each goal adds to one side's tally on the sign.
 Pressing Start pauses the game; "PAUSE" appears on the table.
 
 == Opponents ==
+''Main article: [[Push the Ball/Characters]]''
+
 {| class="wikitable"
 ! Order !! Name !! Appearance
 |-
@@ -58,6 +60,8 @@ A small patch lets a game start against any of the three opponents: hold Left fo
 |}
 
 == See also ==
+* [[Push the Ball/Characters]]
+* [[Push the Ball/Objects]]
 * [[Push the Ball/Technical]]
 * [[Push the Ball/Unused content]]
 * [[Push the Ball/Unused content (technical)]]

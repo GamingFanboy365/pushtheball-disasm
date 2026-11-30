@@ -1,0 +1,52 @@
+{{DISPLAYTITLE:Push the Ball/Characters (technical)}}
+Technical details of the opponents in '''[[Push the Ball]]'''. Cel numbers are indexes into the cel table at <code>$8A00</code> in bank 0B.
+
+== Selection ==
+<code>$05D2</code> (opponent index, 0-2) picks the opponent:
+* <code>spawn_opponent</code> (<code>$DB09</code>) spawns object type 8, 9 or 10;
+* <code>show_opponent_name</code> (<code>$DB88</code>) copies the matching name from the second nametable (bank 04, <code>$8400</code>) into the sign.
+
+It starts at 0 each game. The PASS object (type 13) increments it and reloads the table; after the third PASS the game restarts.
+
+== Opponents ==
+{| class="wikitable"
+! Index !! Name !! Object type !! Cels !! CHR banks !! Sprite palette (bank 0B)
+|-
+| 0 || Nerual || 8 || 45-51 || 8, 9 || <code>$9766</code>
+|-
+| 1 || Lexan || 9 || 52-54 (55, 56 unused) || 10, 11 || <code>$995E</code>
+|-
+| 2 || Skip || 10 || 34-44 || 5, 6, 7 || <code>$9402</code>
+|}
+All five sprite palettes in bank 0B hold the same colours, except <code>$8F76</code> (glass cracks), whose last two entries differ.
+
+== Animations ==
+Each opponent type has three step records: an idle cel and two animations played at 8 frames per cel. Which game event starts each animation has not been decoded yet.
+{| class="wikitable"
+! Type !! Idle !! Animation 1 !! Animation 2
+|-
+| 8 (Nerual) || cel 45 || cels 46-51 || cels 46-51
+|-
+| 9 (Lexan) || cel 52 || 52, 54 alternating || 52, 53 alternating
+|-
+| 10 (Skip) || cel 34 || 35-40, 36, 35 (eyes light up) || 41-44, 43, 42, 41 (mouth opens and closes)
+|}
+
+== Size ==
+{| class="wikitable"
+! Opponent !! Sprites per cel
+|-
+| Nerual || 29-31
+|-
+| Lexan || 23-27
+|-
+| Skip || 27
+|}
+Every sprite is 8×16, so an opponent takes up most of the 64 sprites the console can show.
+
+== In the MMC3 conversion ==
+Only one opponent is ever on the table, so the conversion gives each opponent its own two NES sprite palettes, chosen by <code>$05D2</code> at palette upload. Their black pixels are left transparent over the black doorway. With that, all three are reproduced exactly.
+
+== See also ==
+* [[Push the Ball/Characters]]
+* [[Push the Ball/Technical]]

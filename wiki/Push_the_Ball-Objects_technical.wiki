@@ -1,0 +1,65 @@
+{{DISPLAYTITLE:Push the Ball/Objects (technical)}}
+Object types in '''[[Push the Ball]]'''. An object type leads through <code>obj_type_table</code> (<code>$C900</code>, bank 0E) to its step records. Each record holds an update routine, the frames per cel, the cel count and a cel list. Cel numbers index the cel table at <code>$8A00</code> in bank 0B.
+
+== Object types ==
+{| class="wikitable"
+! Type !! Object !! Cels !! Update routine(s) !! Notes
+|-
+| 0 || player paddle || 0-7 || <code>$C934</code>, <code>$C967</code> || eight sizes; drawn smaller higher up the table
+|-
+| 1 || puck || 8-13 || <code>$C9B0</code>, <code>$C9DE</code>, <code>$CA0A</code> || third step shows no cel (<code>$FF</code>)
+|-
+| 2 || opponent's paddle || 16 || <code>$CA1C</code>, <code>$CA3C</code> ||
+|-
+| 3 || rail marker (near, red) || 19, 20 || <code>$CA70</code>, <code>$CA7E</code> || second step alternates red/yellow; purpose not decoded
+|-
+| 4 || rail marker (far, small) || 17, 18 || <code>$CA93</code>, <code>$CAA1</code> || purpose not decoded
+|-
+| 5 || large glass crack (near end) || 26, 27 || <code>$CABB</code>, <code>$CB02</code> || at the end, <code>add_opponent_point</code> (<code>$D5D6</code>) and state <code>$46</code>
+|-
+| 6 || small glass crack (far end) || 25 || <code>$CB4D</code> || at the end, <code>add_player_point</code> (<code>$D650</code>) and state <code>$46</code>
+|-
+| 7 || opponent select cursor || 21 || <code>$CB95</code> || never spawned
+|-
+| 8-10 || opponents || see [[Push the Ball/Characters (technical)]] || ||
+|-
+| 11 || PAUSE || 22 || <code>$CCD7</code> || cleared when <code>$3F</code> is 0
+|-
+| 12 || FAIL || 24 || <code>$CD10</code> || flashes (8 cels alternating with blank), then <code>launcher_restart</code>
+|-
+| 13 || PASS || 23 || <code>$CD2F</code> || the same; then the next opponent, or the restart after the third
+|}
+
+== Spawners ==
+Sub-state <code>$46</code> (<code>$D875</code>) clears all slots and spawns the match objects:
+{| class="wikitable"
+! Routine !! Spawns
+|-
+| <code>$D918</code> || type 0
+|-
+| <code>$D978</code> || type 1
+|-
+| <code>$D9AC</code> || type 2
+|-
+| <code>$D9E0</code> || type 3
+|-
+| <code>$DA12</code> || type 4
+|-
+| <code>$DB09</code> || type 8, 9 or 10
+|}
+Types 5 and 6 are spawned by <code>$D43A</code> and <code>$D46B</code>, PASS by <code>$DBF2</code>, FAIL by <code>$DBC0</code> and PAUSE by <code>$DB56</code>.
+
+== Collision ==
+Three passes run each frame:
+* slot 0 against slots 1-8 (<code>$C7AE</code>);
+* slot 0 against slot 9 (<code>$C7D9</code>);
+* slots 1-8 against slot 9 (<code>$C83D</code>).
+
+The last two compare only every other frame. Only objects whose <code>$61D0,x</code> low nibble is non-zero take part. A contact sets <code>$61E0,x</code> (bit 6 plus the other slot's number) on both objects and subtracts the other's <code>$61C0,x</code> from <code>$61B0,x</code> (unless it is <code>$FF</code>).
+
+== Score ==
+Each side has three counter pairs (opponent <code>$05D3-$05D8</code>, player <code>$05D9-$05DE</code>) that drive the tally on the sign. When the last pair fills, the state becomes <code>$4C</code> (lose) or <code>$4A</code> (win).
+
+== See also ==
+* [[Push the Ball/Objects]]
+* [[Push the Ball/Technical]]

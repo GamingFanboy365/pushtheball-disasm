@@ -1,0 +1,20 @@
+{{DISPLAYTITLE:Push the Ball/Characters}}
+'''[[Push the Ball]]''' has three opponents. They are met in a fixed order, and winning a match brings on the next one. Each stands in the dark doorway at the far end of the table, holding a short bar-shaped paddle. When an opponent appears, their name is shown on the sign at the top left.
+
+== Nerual ==
+The first opponent is a blue robot with a visor, round shoulders and two yellow dials on its chest. Small yellow lights flicker beside it in its animations. Beating Nerual brings on Lexan.
+
+== Lexan ==
+The second opponent is a woman with long blonde hair, a tiara and a red top. Her animations are small changes between three nearly identical pictures. The game also holds two poses of Lexan that never appear: one with a hand on the table and one waving (see [[Push the Ball/Unused content]]).
+
+Lexan is drawn much like Bejin, an opponent in ''Shufflepuck Café''.
+
+== Skip ==
+The third and last opponent is a figure in a red hooded robe whose face stays in shadow. In one animation two yellow eyes light up inside the hood. In the other, a white mouth opens and closes. Beating Skip ends the run, and the game starts over.
+
+== The player ==
+The player is never shown, only the flat paddle at the near end of the table. The second line of the sign always reads "Visine".
+
+== See also ==
+* [[Push the Ball/Characters (technical)]]
+* [[Push the Ball/Objects]]
