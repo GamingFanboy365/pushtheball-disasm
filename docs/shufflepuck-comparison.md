@@ -43,6 +43,7 @@ Reference dumps:
 |---|---|---|
 | Start-up | story text over a starfield, title screen (© 1990 Pony Canyon, © 1988 Broderbund) | straight into a match; no title, no text |
 | Choosing an opponent | café screen with a pointer; a portrait screen before the match | none: one opponent. The second nametable holds a list of three names ("Nerual", "Lexan", "Skip"), and the per-opponent tables (`play_variant_handlers`, `play_variant_bank`) have three entries, but all three are the same and the index (`$0500`) is never changed |
+| Other opponents | several, each with portrait and table graphics | sprite cels for two more opponents are in the ROM next to the robot's: a blonde woman with a tiara and a red top (drawn like Shufflepuck Café's opponent "Bejin", which the Famicom game shows in its name sign) and a red hooded figure. Object types 8, 9 and 10 animate the robot, the woman and the hooded figure; only the robot appeared in every test run |
 | Menus | ASCII menu text: TOURNAMENT, CONTINUE, RESTART, PASSWORD; paddle, blocker and robot control; new opponent; paddle size, speed, friction, reflection, idle/serve/return speed, block | none; Start pauses |
 | End of game | (not examined) | a game-over object jumps to the multicart launcher, which restarts the game |
 | Code | original 6502, plain opcodes | written from scratch: no byte runs are shared with Shufflepuck Café (no common sequence of 32 bytes or more anywhere in the two ROMs) |

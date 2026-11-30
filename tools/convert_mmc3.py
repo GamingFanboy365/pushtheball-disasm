@@ -48,6 +48,7 @@ import annotations  # noqa: E402
 import disasm  # noqa: E402
 import m6502  # noqa: E402
 import miniasm  # noqa: E402
+from nescolor import nes_rgb  # noqa: E402
 import vtgfx  # noqa: E402
 
 INPUT_SHA1 = '99443e0c5ea14358dad635cfe4a120b98aee2777'
@@ -67,26 +68,6 @@ SPRITE_BANKS = range(0, 12)
 # plus the launcher stub (its $41xx writes do nothing on a NES)
 DEAD_AFTER_PATCH = [(0xE152, 0xE1A3), (0xE234, 0xE237), (0xE23B, 0xE23E),
                     (0xE242, 0xE25D), (0xE075, 0xE0A0)]
-
-
-HUE_DEG = {1: 225, 2: 250, 3: 275, 4: 300, 5: 335, 6: 5, 7: 25, 8: 55,
-           9: 100, 10: 125, 11: 150, 12: 190}
-
-
-def nes_rgb(c):
-    """Rough RGB for NES colour c: an HSV model with hand-set hue angles,
-    used only to rank how close two colours look."""
-    import colorsys
-    hue, lum = c & 0x0F, (c >> 4) & 3
-    if hue in (0x0E, 0x0F) or c in (0x0D, 0x1D):
-        return (0, 0, 0)
-    if hue == 0 or hue == 0x0D:
-        v = ([0.40, 0.70, 1.0, 1.0] if hue == 0 else [0, 0, 0.30, 0.65])[lum]
-        return (int(255 * v),) * 3
-    sat = [1.0, 1.0, 0.70, 0.30][lum]
-    val = [0.45, 0.75, 1.0, 1.0][lum]
-    r, g, b = colorsys.hsv_to_rgb(HUE_DEG[hue] / 360.0, sat, val)
-    return (int(255 * r), int(255 * g), int(255 * b))
 
 
 def dist(a, b):
