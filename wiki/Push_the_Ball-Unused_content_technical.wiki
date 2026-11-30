@@ -36,11 +36,9 @@ The ''choose_opponent'' IPS patch reroutes that call. New code at <code>$FF00</c
 <code>$C123</code> (handlers) and <code>$C129</code> (PRG bank) have three entries each, all identical. Their index <code>$0500</code> is never written after boot.
 
 == Unused cels ==
-The object step records use cels <code>$00-$0D</code>, <code>$10-$1B</code> and <code>$22-$36</code>. The cel table in bank 0B also holds:
+The object step records use cels <code>$00-$1B</code> and <code>$22-$36</code>. The cel table in bank 0B also holds:
 {| class="wikitable"
 ! Cel !! Contents
-|-
-| 14, 15 || one sprite each from the puck set
 |-
 | 28-33 || empty (no sprites)
 |-
@@ -57,11 +55,24 @@ The object step records use cels <code>$00-$0D</code>, <code>$10-$1B</code> and 
 <code>$E48F</code> arms the IRQ (<code>$4101</code>, <code>$4102</code>, <code>$4104</code>) only if <code>$47</code> is non-zero, and nothing writes <code>$47</code>. The handler at <code>$F9D1</code> waits briefly, then reloads the PPU address, scroll and <code>$2000</code>/<code>$2001</code> from <code>$1C-$23</code>.
 
 == Never-called routines ==
-About fifty, listed in the disassembly's annotation file. Among them:
+About fifty, all named in the annotation file.
+
+'''Platformer engine''' (its zero-page variables <code>$6F</code>, <code>$78</code>, <code>$7C</code>, <code>$7E</code>-<code>$81</code> are used nowhere else):
+* probe points around the hitbox: <code>obj_point_*</code>, <code>$ED51-$EF14</code>;
+* collision lookup: <code>tile_attr_at_point</code> <code>$EF15</code>, and <code>bg_attr_at_point</code> <code>$F020</code> (16×16 metatiles, 8-pixel quadrants);
+* floor and slope snapping: <code>obj_floor_snap</code> <code>$F087</code> with its jump table at <code>$F096</code>;
+* walls: <code>obj_stop_at_wall_tile</code> <code>$F1C1</code>;
+* facing and walking: <code>dpad_to_facing_request</code> <code>$F1F6</code>, <code>obj_apply_facing</code> <code>$F228</code>, <code>obj_walk_right_if_held</code> <code>$F37B</code>;
+* jump cut on releasing A: <code>obj_limit_vel_y_by_a</code> <code>$F397</code>;
+* scroll gating: <code>obj_calc_scroll_step</code> <code>$F25C</code>.
+
+'''Other''':
 * a byte stack at <code>$0600</code> with its pointer in <code>$0D</code> (<code>$E0A1-$E0C7</code>);
 * <code>$E0D9</code>, a memory copy;
 * <code>$E146</code>, a wait for the end of vblank;
-* <code>$E4A1</code>, an 8×8 multiply;
+* <code>mul8</code> <code>$E4A1</code>, <code>mul16_signed</code> <code>$E4B7</code>, <code>div32_by16</code> <code>$E527</code>, <code>word_to_5_digits</code> <code>$E567</code>;
+* <code>insert_into_top6_list</code> <code>$E5B4</code>: a sorted list of six words;
+* spawners and collision passes for slots 10 and 14-15 (<code>$EC6E-$EC91</code>, <code>$C77C</code>, <code>$C80B</code>, <code>$C86F</code>). Two of them loop from <code>$0E</code> back to <code>$0E</code>, which would run through all 256 values;
 * <code>$E20C-$E22D</code>, state setters.
 
 == Write-only variable ==

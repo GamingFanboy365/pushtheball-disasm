@@ -11,7 +11,7 @@ The game copies the look of the table screen from the Famicom version of ''Shuff
 == Gameplay ==
 The game starts straight into a match: there is no title screen or menu. The player's flat paddle sits at the near end of the table and the opponent at the far end, framed by a dark doorway. A sign at the top left shows the opponent's name above a second line that always reads "Visine".
 
-Each goal adds to one side's tally on the sign.
+Each goal adds to one side's tally on the sign. According to the game's code, a tally is full after fifteen goals (three groups of five).
 * If the opponent's tally fills, "FAIL" appears and the game starts over.
 * If the player's tally fills, "PASS" appears and the next opponent takes their place.
 * Beating the third opponent ends the run, and the game starts over.
@@ -32,6 +32,9 @@ Pressing Start pauses the game; "PAUSE" appears on the table.
 |}
 
 Lexan is drawn much like Bejin, an opponent in ''Shufflepuck Café''.
+
+== Sound ==
+The game has background music on the two square-wave channels and the triangle, with drums. There are short sound effects for hitting the puck, each side scoring and pausing. It uses only the console's standard sound channels.
 
 == Graphics ==
 The game uses the console's 16-colour tile mode, so its pictures have finer shading than a standard NES game could show in the same space. In practice it uses few colours: every 16-by-16-pixel area of the table screen uses at most three colours plus black. That is why the game converts to a standard NES cartridge with almost no visible change (see [[#Conversions]]).

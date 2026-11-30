@@ -122,11 +122,111 @@ ram $6260 obj_box_up ; hitbox extents around obj_y/obj_x
 ram $6270 obj_box_left
 ram $6280 obj_box_down
 ram $6290 obj_box_right
+ram $056D puck_slot
+ram $056E opp_paddle_slot
+ram $056F player_paddle_slot
+ram $0570 rail_marker_near_slot
+ram $0571 rail_marker_far_slot
+ram $0572 opponent_slot ; the opponent character (type 8-10)
+ram $057F puck_predict_frames ; 16-bit
+ram $0581 puck_predict_x ; 16-bit: puck x when it reaches y < $21 (the opponent's line)
+ram $0583 puck_predict_y ; 16-bit; written, never read
+ram $0585 opp_at_target ; $FF once the opponent paddle is within 4 of puck_predict_x
+ram $0586 player_hit_cooldown ; 8 frames after a player hit
+ram $05BD proj_y_bias ; always set to $D8 before a projection
+ram $6030 obj_y_frac
+ram $6060 obj_x_frac
+ram $60C0 obj_move_flags ; bit 4/3: no acceleration on Y/X, bit 2/1: negate the Y/X step
+ram $6110 obj_vel_y_frac
+ram $6120 obj_vel_y_lo
+ram $6130 obj_vel_y_hi ; sign
+ram $6140 obj_vel_x_frac
+ram $6150 obj_vel_x_lo
+ram $6160 obj_vel_x_hi
+ram $6190 obj_screen_flags ; bit 7: update routine sets obj_screen_y/x itself; bits 0-6: move only when frame_counter AND them is 0
+ram $62B0 obj_cel_bank_x2 ; bank at $8000 for the cel table ($16 = bank 0B)
+ram $62C0 obj_chr_slot ; bits 6-7: first sprite CHR slot, bits 0-2: count
+ram $62F0 obj_dy_lo ; this frame's Y step
+ram $6300 obj_dy_hi
+ram $6320 obj_dx_lo
+ram $6330 obj_dx_hi
+ram $6340 obj_acc_y_frac
+ram $6350 obj_acc_y_lo
+ram $6360 obj_acc_y_hi
+ram $6370 obj_acc_x_frac
+ram $6380 obj_acc_x_lo
+ram $6390 obj_acc_x_hi
+ram $63E0 obj_contact_slot ; $FF none
+ram $6402 spawn_type ; spawn block, copied into the slot by $ECAD
+ram $6403 spawn_step
+ram $6404 spawn_anim
+ram $6406 spawn_y_lo ; draw_objects reuses it as the screen Y
+ram $6407 spawn_y_hi
+ram $6408 spawn_x_lo ; draw_objects reuses it as the screen X
+ram $6409 spawn_x_hi
+ram $640A spawn_collide
+ram $640B spawn_move_flags
+ram $640C spawn_hp
+ram $640D spawn_damage
+ram $640E spawn_bank_x2
+ram $640F spawn_cel_bank_x2
+ram $6410 spawn_chr_slot ; also the draw parameter read by load_cel_chr
+ram $38 oam_index ; next OAM byte for emit_cel_sprites
+ram $6180 obj_spawner_slot ; slot of the routine that spawned the object
+ram $63A0 obj_box2_up ; cel record bytes 14-17; read only by unused code
+ram $63B0 obj_box2_left
+ram $63C0 obj_box2_down
+ram $63D0 obj_box2_right
 ram $6200 obj_cels_ptr_lo
 ram $6210 obj_cels_ptr_hi
 ram $6220 obj_update_lo
 ram $6230 obj_update_hi
 ram $62A0 obj_bank_x2 ; PRG bank (x2) mapped at $A000 while this object runs
+ram $92 snd_data_ptr ; stream pointer of the channel being parsed
+ram $98 snd_start_ptr
+ram $9A snd_header_ptr
+ram $9C snd_header_count
+ram $9E snd_period_lo
+ram $9F snd_period_hi
+ram $6413 snd_chan_timer ; x6: frames until the next event
+ram $6419 snd_chan_sound ; x6: sound owning the channel, 0 idle; a sound takes a channel only if its number is >= this
+ram $641F snd_chan_len_unit ; x6: frames per length unit
+ram $6425 snd_chan_flags ; x6: b0 effect format, b1-2 envelope phase, b3 loop, b5 in call, b6 rest
+ram $642B snd_chan_loop_count
+ram $6437 snd_chan_ptr_lo
+ram $643D snd_chan_ptr_hi
+ram $6443 snd_chan_loop_lo
+ram $6449 snd_chan_loop_hi
+ram $645B snd_chan_return_lo
+ram $6461 snd_chan_return_hi
+ram $6467 snd_chan_period_hi_last ; $4003 shadow
+ram $646A snd_cur_channel
+ram $646D snd_chan_env_vol
+ram $646F snd_cur_apu_offset
+ram $6470 snd_start_id
+ram $6473 snd_chan_volume
+ram $6479 snd_chan_ctrl ; $4000 high bits ORed with the volume
+ram $647B snd_paused ; never written
+ram $647F snd_chan_vol_sub
+ram $6484 snd_chan_fx_flags
+ram $6496 snd_dmc_bank_offset
+ram $6498 snd_chan_detune
+ram $649D snd_chan_octave
+ram $64A0 snd_chan_transpose
+ram $64A3 snd_chan_period_lo
+ram $64A6 snd_chan_period_hi
+ram $64A9 snd_chan_env_id
+ram $64AB snd_chan_env_hold
+ram $64AD snd_chan_env_pos
+ram $64B3 snd_chan_release_at
+ram $64B5 snd_chan_release_frac
+ram $64BB snd_chan_period_lo_last ; $4002 shadow
+ram $64BF snd_chan_pitch_env_hold
+ram $64C3 snd_chan_pitch_env_id
+ram $64CB snd_chan_alt_ctrl
+ram $64CD snd_chan_echo_ctrl
+ram $64D3 snd_echo_period_lo
+ram $64DB snd_echo_period_hi
 ram $64DF sound_request ; $FF none; anything else is handled once by the sound driver
 
 window $8000 04
@@ -142,13 +242,6 @@ code $C2D1 draw_screen_nametables
 code $C33E copy_nametable ; 1 KiB raw nametable from bank 4+n/8 at $8000+(n&7)*$400 to PPU ($00/$01)
 
 # not referenced anywhere in this ROM (decodes cleanly, ends in RTS/JMP)
-code $C484
-code $C77C
-code $C80B
-code $C86F
-code $D7E2
-code $D8BD
-code $D8E8
 codeptrs $C0D7-$C0E4 game_state_table
 
 code $C0C4 run_game_state
@@ -166,6 +259,78 @@ code $C7AE collide_0_with_1to8
 code $C7D9 collide_0_with_9 ; on alternate frames
 code $C83D collide_1to8_with_9 ; on alternate frames
 code $C8AC clear_contact_flags
+code $C3F1 queue_nametable_rect ; copies a $06 x $07 tile block from a ROM nametable (bank 4+) through vram_queue
+code $C484 queue_attribute_rect ; attribute bits for the same block, merged into the $0140 shadow and queued; only called from $D8BD (never called itself)
+code $C77C collide_0_with_slots_from_14 ; never called; Y starts at $0E and the loop also ends at $0E, so it would test all 256 values
+code $C80B collide_1to8_with_10 ; never called
+code $C86F collide_0_with_14to15 ; never called; also writes the partner slot to $63E0
+code $CD50 player_paddle_set_size ; cel index from depth: ($0300 - y) / 16, 0-7
+code $CD9E player_paddle_input ; d-pad sets acceleration +/-$30/256 per frame; nothing held clears velocity and acceleration
+code $CE1C puck_set_size ; cel index = min(($0300 - y) / 64, 11)
+code $CE5F player_paddle_hit_puck ; contact with an 8-frame cooldown: redirect the puck and predict where it lands
+code $CEA2 puck_limit_speed
+code $CEAF player_paddle_clamp ; y $0280-$0300, x -$4A..$49
+code $CF3E puck_negate_vel_y
+code $CF61 obj_negate_vel_x
+code $CF8D puck_add_obj_vel_y ; puck vel_y += vel_y of slot X
+code $CFAD puck_add_obj_vel_x
+code $CFCD puck_check_ends_and_sides ; goal past either end; side rails reverse vel_x
+code $D09C obj_abs_velocity ; |vel_x| -> $00/$01 (sign $04), |vel_y| -> $06/$07 (sign $02)
+code $D0FE puck_cap_vel_y ; |vx| or |vy| >= 10 -> vel_y = +/-10
+code $D136 puck_min_vel_y ; |vy| < 0.5 -> vel_y = +/-0.5
+code $D164 puck_friction ; 1/256 per frame against the motion on each axis while |v| >= 0.5
+code $D1C4 opp_paddle_hit_puck
+code $D20A opp_paddle_clamp_x ; x -$4A..$49
+code $D246 puck_predict_far_end ; simulates the puck until y < $21; result in puck_predict_x/y/frames
+code $D324 opp_ai_track_x ; slides toward puck_predict_x; speed by opponent_index
+code $D3BC opp_ai_move_y ; Skip only: lunges at a close puck, then backs off
+code $D429 spawn_near_crack ; type 5 at the puck's x; the fast version (step 1) if puck vel_y >= 6
+code $D46B spawn_far_crack ; type 6 at the puck's x
+code $D4F6 puck_behind_paddle_check ; A=$FF: puck more than 10 behind the paddle (sent back toward the near end); A=0: puck nudged 16 farther
+code $D54A draw_opponent_tally
+code $D5BD draw_tally_tile ; A = counter value: tile A-1 of nametable_1 row 0 -> sign position $02/$03
+code $D6CA draw_player_tally
+code $D73E player_paddle_serve ; paddle moving forward >= 2 px/frame hits the puck: vel_y = -6, rally steps start
+code $D7D9 puck_send_far ; negates puck vel_y if it is >= 0
+code $D7E2 obj_bounce_x_if_far_y ; never called
+code $D8BD queue_nametable_rect_attrs ; never called; queue_nametable_rect then queue_attribute_rect
+code $D8E8 run_objects_one_frame ; never called; lookup, move, animate, draw, wait_frame
+code $D918 spawn_player_paddle ; type 0 at y $0300, slot 0
+code $D94C spawn_set_defaults ; defaults for $6404/$6405/$640B-$640F; points $04/$05 at the spawn block
+code $D978 spawn_puck ; type 1 at y $0280, slots 1-8
+code $D9AC spawn_opp_paddle ; type 2 at y $0020, slot 9
+code $D9E0 spawn_rail_marker_near ; type 3
+code $DA12 spawn_rail_marker_far ; type 4
+code $DA76 clear_rally_vars ; $056D-$0585
+code $DA9A clear_game_vars ; $05BC-$05D1, opponent_index and both tallies
+code $DB51 spawn_pause ; sound $15, type 11; called from pause_check
+code $C934 player_paddle_serve_update
+code $C967 player_paddle_rally_update
+code $C9B0 puck_wait_update
+code $C9DE puck_rally_update
+code $CA0A puck_gone_update
+code $CA1C opp_paddle_wait_update
+code $CA3C opp_paddle_rally_update
+code $CA70 rail_marker_near_idle_update
+code $CA7E rail_marker_near_flash_update ; started when the player scores
+code $CA93 rail_marker_far_idle_update
+code $CAA1 rail_marker_far_flash_update ; started when the opponent scores
+code $CABB near_crack_update
+code $CB02 near_crack_fast_update
+code $CB4D far_crack_update
+code $CB95 select_cursor_update
+code $CBAF nerual_idle_update
+code $CBC1 nerual_anim1_update
+code $CBE7 nerual_anim2_update
+code $CC12 lexan_idle_update
+code $CC24 lexan_anim1_update
+code $CC4A lexan_anim2_update
+code $CC75 skip_idle_update
+code $CC89 skip_anim1_update
+code $CCB0 skip_anim2_update
+code $CCD7 pause_update
+code $CD10 fail_update
+code $CD2F pass_update
 code $D5D6 add_opponent_point
 code $D650 add_player_point
 code $DB09 spawn_opponent ; object type 8, 9 or 10 by opponent_index
@@ -282,52 +447,6 @@ bytes $CD21-$CD2E
 bank 0F $E000
 
 # not referenced anywhere in this ROM (decodes cleanly, ends in RTS/JMP)
-code $E0A6
-code $E0AF
-code $E0B7
-code $E0C0
-code $E0D9
-code $E146
-code $E20C
-code $E21A
-code $E222
-code $E411
-code $E451
-code $E4A1
-code $E4B7
-code $E527
-code $E567
-code $E59D
-code $E5B4
-code $E776
-code $E78F
-code $EBC3
-code $EBCE
-code $EC2D
-code $EC6E
-code $EC7A
-code $EC86
-code $ED3D
-code $ED51
-code $ED66
-code $EDA4
-code $EDCF
-code $EDF6
-code $EE21
-code $EE5A
-code $EE97
-code $EED4
-code $EF15
-code $F099
-code $F1C1
-code $F1F6
-code $F228
-code $F25C
-code $F37B
-code $F397
-code $F6F0
-code $F70C
-code $F8FB
 noreturn $E1F0 jump_table ; A = index into the words after the JSR
 
 # boot, vectors, interrupts
@@ -367,6 +486,14 @@ code $E36D burst_column_upload ; same with PPU increment 32
 code $E73C pause_check ; Start pauses; while paused only sprites are redrawn
 code $F629 hide_all_sprites
 code $F3D4 draw_objects ; builds OAM from every active object's cel
+ptr $F44D cel_table
+ptr $F452 cel_table+1
+ptr $F459 cel_table+$100
+ptr $F45E cel_table+$101
+ptr $F6F2 cel_table
+ptr $F6F7 cel_table+1
+ptr $F6FE cel_table+$100
+ptr $F703 cel_table+$101
 code $F448 draw_object_cel ; cel record from the object's bank: $8A00/$8B00 table at $8000
 code $F47F load_cel_hitbox ; cel record bytes 10-17
 code $F4B1 load_cel_chr ; cel record word 0 / 64 = first 1 KiB CHR bank, put in sprite slots from $6410
@@ -385,6 +512,91 @@ code $F89D obj_move_all
 code $F8AF obj_update_slot0
 code $F8C9 obj_update_slots_1_15
 code $F8E3 obj_animate_all
+code $E477 blank_palette_buffer ; $0400-$043F = $0E; called by load_screen
+code $E61B obj_project_screen_x ; screen X from a lookup table in banks 05-0A, indexed by obj_y and |obj_x|
+code $E65E obj_project_screen_y ; screen Y from a lookup table in banks 0C-0D, indexed by obj_y
+code $E683 proj_x_table_lookup ; bank 5 + y/128 at $8000; word at $8000 + ((y>>3)&15)*$200 + (|x|>>2)*2, sign of x re-applied
+code $E6E0 proj_y_table_lookup ; bank $0C + y_hi/2 at $8000
+code $EA0B obj_integrate_y ; vel_y += accel_y, y += vel_y (24-bit, with fraction)
+code $EAC8 obj_integrate_x
+code $EB85 obj_clear_accel_y
+code $EB91 obj_clear_accel_x
+code $EBA4 obj_clear_vel_y
+code $EBB0 obj_clear_vel_x
+code $EBE0 obj_load_velocity ; from step record bytes 4-7: vel_y frac/int, vel_x frac/int
+code $EC4A spawn_slot_0
+code $EC56 spawn_slots_1_8
+code $EC62 spawn_slot_9
+code $EC92 spawn_in_slot_range ; first free slot in [$06,$07); carry set if spawned
+code $ECAD obj_init_from_record ; copies the 16-byte spawn block into the slot
+code $F5D5 emit_cel_sprites ; cel sprites -> OAM: Y+$6406, X+$6408, tile+($6410&$F0), attr EOR ($640B&$21)
+code $EF22 touching_obj_attr_at_point ; only reached from unused code
+code $F020 bg_attr_at_point ; metatile collision map lookup; only reached from unused code
+code $F17F obj_snap_y_to_8 ; only reached from unused code
+code $F18B obj_snap_y_slope_down ; only reached from unused code
+code $F1A6 obj_snap_y_slope_up ; only reached from unused code
+code $F280 obj_x_edge_stop ; only reached from unused code
+code $F2AE gate_obj_step_y ; only reached from unused code
+code $F2E4 gate_obj_step_x ; only reached from unused code
+code $F31A nudge_scroll_step ; only reached from unused code
+code $F719 load_sprite_palette_0
+code $F721 load_sprite_palette_1
+code $F729 load_sprite_palette_2
+code $F731 load_sprite_palette_3
+code $F739 load_sprite_palette_at_x ; 16 bytes ($04) -> $0410/$0430/$0450/$0470 + x
+
+# not called anywhere (library routines)
+code $E0A1 soft_stack_reset ; lda #$FF / sta soft_stack_ptr
+code $E0A6 soft_push_x ; A -> $0600,--ptr (uses X)
+code $E0AF soft_pop_x ; A <- $0600,ptr++ (uses X)
+code $E0B7 soft_push_y ; the same with Y
+code $E0C0 soft_pop_y ; the same with Y
+code $E20C next_game_state ; game_state = (game_state & $F0) + $10, state_aux_2E = 0
+code $E21A next_game_substate ; inc game_state, state_aux_2E = 0
+code $E221 set_state_aux ; sta state_aux_2E
+code $E224 next_state_aux_group ; state_aux_2E = (state_aux_2E & $F0) + $10
+code $E22E inc_state_aux
+code $E411 calc_nt_addr_from_xy ; nametable address from scroll_x/scroll_y (rows counted as 64 bytes; intent unclear)
+code $E451 queue_2_bytes_at_xy ; vram_queue entry at calc_nt_addr_from_xy with bytes $00/$01
+code $E4A1 mul8 ; $03:$02 = $00 * $01, unsigned
+code $E4B7 mul16_signed ; $03:$02:$01:$00 = $05:$04 * $07:$06, signed
+code $E527 div32_by16 ; $03..$00 /= $05:$04, remainder in $07:$06
+code $E567 word_to_5_digits ; $07:$06 -> decimal digits at $10-$14
+code $E59D add_word_to_0514_entry ; word $0514 + 2*$0502 += $0F:$0E
+code $E5B4 insert_into_top6_list ; inserts $01:$00 into a descending list of six words at $0516
+code $E776 blank_palette_now ; NMI off, blank the palette buffer and upload it
+code $E78F obj_vel_from_two_angles ; velocity from a speed and two angle indexes (its table base is missing)
+code $EB9D obj_clear_accel_y_twice ; jsr obj_clear_accel_y twice
+code $EBBC obj_clear_vel_y_twice ; jsr obj_clear_vel_y twice
+code $EBC3 obj_undo_y_step_lo
+code $EBCE obj_undo_x_step_lo
+code $EBD9 obj_undo_step_lo ; y step, then x step
+code $EC2D obj_load_velocity_indexed ; ($04) = A*4 (table base missing), then obj_load_velocity
+code $EC6E spawn_slot_10
+code $EC7A spawn_from_slot_14 ; range $0E..$0E: would run past slot 15 (bug)
+code $EC86 spawn_slots_14_15
+code $ED3D obj_check_moving ; Z set when all velocity bytes are 0
+code $ED51 obj_point_center ; $13:$12 = obj_y, $15:$14 = obj_x
+code $ED66 obj_point_down_plus_a ; probe point below the hitbox (+A)
+code $EDA4 obj_point_up
+code $EDCF obj_point_right
+code $EDF6 obj_point_left
+code $EE21 obj_point_down_right
+code $EE5A obj_point_down_left
+code $EE97 obj_point_up_right
+code $EED4 obj_point_up_left
+code $EF15 tile_attr_at_point ; collision attribute at probe point $12-$15
+code $F087 obj_floor_snap ; probe below, then jump_table on the attribute; carry set = snapped
+codeptrs $F096-$F09F obj_floor_snap_table
+code $F1C1 obj_stop_at_wall_tile
+code $F1F6 dpad_to_facing_request ; Right/Left -> obj_flags bits 0/1 (also rewrites pad1_held: bug)
+code $F228 obj_apply_facing
+code $F25C obj_calc_scroll_step ; scroll-follow gating for a scrolling screen ($7E/$7F/$80)
+code $F37B obj_walk_right_if_held
+code $F397 obj_limit_vel_y_by_a ; shortens an upward move when A is let go
+code $F6F0 draw_cel_a ; draws cel A at $6406/$6408
+code $F70C load_sprite_palettes_4
+code $F8FB obj_copy_pos_to_screen_all
 addrs $FFFA-$FFFF vectors
 
 bank 04 $8000
@@ -393,12 +605,83 @@ gfx $8400-$87FF nametable_1 ; copied to PPU $2C00; holds the opponent name list
 code $9824 sound_update ; called from nmi with bank 04 at $8000
 code $985B sound_start_request ; sound_request -> sound_request_map -> sound_start
 code $8BB3 sound_start
-label $8AE1 sound_request_map
 code $8CD1 sound_tick ; runs every frame after any new request
+code $8B6F snd_reset_channels ; frees all 6 channels, then snd_silence_apu
+code $8B81 snd_silence_apu
+code $8C64 snd_mute_unused ; never called
+code $8C8A snd_restore_pulse1 ; rewrites channel 0's pulse 1 registers after the pulse-1 effect channel stops
+code $8CF0 snd_channel_tick ; one channel per frame: timer, next event, envelope
+code $8DB7 snd_env_table_step ; one step of a volume envelope table
+code $8DF1 snd_set_volume
+code $8DF4 snd_write_volume ; (volume - snd_chan_vol_sub, at least 1) | ctrl -> $4000+offset
+code $8E7E snd_check_release
+code $8EA1 snd_release_alt_ctrl
+code $8F4B snd_pitch_env_step
+code $8F92 snd_mul_pitch_env_scale
+code $8FA7 snd_period_add
+code $8FBD snd_period_sub
+code $9267 snd_note_alt_ctrl
+code $9342 snd_write_period ; detune, then $4002/$4003 ($4003 only if its value changed)
+code $9373 snd_write_period_full
+code $93A0 snd_echo_record ; pushes the period into a 4-entry echo history
+code $93E6 snd_apply_detune
+code $9412 snd_set_duration_from_byte
+code $9416 snd_set_duration ; timer = len_unit * (A+1)
+code $9463 snd_calc_release_time
+code $948E snd_get_apu_offset ; channel -> APU register offset; C=1 when channel 0 is blocked by the pulse-1 effect channel
+code $97B6 snd_tri_off
+code $97FC snd_save_data_ptr
+code $980C snd_read_jump_target
+code $9819 snd_apu_delay ; 10 NOPs after an APU write
+code $9877 snd_stub_9877 ; has no effect
+label $8E63 snd_env_decay
+label $8E77 snd_env_sustain
+label $8EC8 snd_env_release
+label $9014 snd_next_event
+label $901A snd_parse_music
+label $9047 snd_parse_drum
+label $9106 snd_parse_sfx
+label $90D5 snd_play_dmc_sound
+label $90DE snd_play_dmc_entry
+label $929A snd_music_note
+label $92D7 snd_set_note_pitch
+label $94A2 snd_cmd_rest
+label $94CC snd_cmd_instrument
+label $9532 snd_cmd_octave_or_ext
+label $9575 snd_cmd_len_unit
+label $958C snd_cmd_envelope
+label $959E snd_cmd_release
+label $95A2 snd_cmd_ctrl
+label $95D4 snd_cmd_transpose
+label $95E7 snd_cmd_pitch_env
+label $9637 snd_cmd_echo
+label $9667 snd_cmd_detune
+label $9674 snd_cmd_ee
+label $9692 snd_cmd_loop
+label $9702 snd_cmd_control
+label $9722 snd_cmd_loop_start
+label $9748 snd_cmd_call_return
+label $9787 snd_cmd_end
+label $97A5 snd_end_silence
+label $97C6 snd_end_sfx_pulse1
+label $97F3 snd_end_drum
+label $983B sound_stop_all ; request $FE
+label $9865 snd_drum_start_sound
+bytes $8800-$880B snd_drum_map ; drum note -> noise sound 1-5 or DMC entry ($37-$3B)
+bytes $880C-$8811 snd_chan_apu_offset ; 0, 4, 8, $C, 0, $C
+words $882E-$8875 snd_pitch_table ; 36 periods, a semitone apart; note 0 of the base octave is at $8846
+bytes $8876-$8889 snd_drum_sound_headers
+addrs $888A-$88EB snd_envelope_ptrs ; 49 volume/pitch envelope tables
+bytes $8A54-$8AC3 snd_dmc_table ; 28 x ($4010, $4011, $4012, $4013)
+bytes $8AC4-$8AE0 snd_drum_noise_data
+bytes $8AE1-$8B10 sound_request_map ; request $00-$2F -> sound number
+words $8B11-$8B6E snd_sound_headers ; sound 0-$2E -> header (0 = none)
 
 # not referenced anywhere in this ROM (decodes cleanly, ends in RTS/JMP)
-code $8C64
 codeptrs $8812-$8819 snd_env_handlers
 codeptrs $881A-$8825 snd_channel_handlers
 codeptrs $8826-$882D snd_cmd_handlers
 codeptrs $9561-$9574 snd_ext_cmd_handlers
+
+bank 0B $8000
+addrs $8A00-$8A71 cel_table ; 57 cel records, see docs/rom-layout.md

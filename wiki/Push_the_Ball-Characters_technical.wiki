@@ -21,7 +21,7 @@ It starts at 0 each game. The PASS object (type 13) increments it and reloads th
 All five sprite palettes in bank 0B hold the same colours, except <code>$8F76</code> (glass cracks), whose last two entries differ.
 
 == Animations ==
-Each opponent type has three step records: an idle cel and two animations played at 8 frames per cel. Which game event starts each animation has not been decoded yet.
+Each opponent type has three step records: an idle cel and two animations played at 8 frames per cel. <code>puck_check_ends_and_sides</code> (<code>$CFCD</code>) starts them: animation 2 when the player scores (<code>$CFFD</code>), animation 1 when the opponent scores (<code>$D057</code>).
 {| class="wikitable"
 ! Type !! Idle !! Animation 1 !! Animation 2
 |-
@@ -30,6 +30,22 @@ Each opponent type has three step records: an idle cel and two animations played
 | 9 (Lexan) || cel 52 || 52, 54 alternating || 52, 53 alternating
 |-
 | 10 (Skip) || cel 34 || 35-40, 36, 35 (eyes light up in 37-38 and fade in 39-40) || 41-44, 43, 42, 41 (hands at the bottom of the robe in 41; raised beside a white mouth that opens to show teeth in 42-44)
+|}
+
+== Behaviour ==
+The opponent's paddle (object type 2, slot 9) sits at y = <code>$20</code>.
+* After each player hit, <code>puck_predict_far_end</code> (<code>$D246</code>) simulates the puck until it reaches y &lt; <code>$21</code>, and stores the crossing point in <code>puck_predict_x</code> (<code>$0581</code>).
+* <code>opp_ai_track_x</code> (<code>$D324</code>) slides the paddle toward that point and stops within 4.
+* Only Skip moves in y (<code>opp_ai_move_y</code>, <code>$D3BC</code>): at 5 px/frame toward a puck within <code>$20</code> in x and below y <code>$50</code>, and back at 2 px/frame once it leaves.
+
+{| class="wikitable"
+! Opponent !! X speed (px/frame)
+|-
+| Nerual || about 0.63 left, 0.69 right (<code>$B0</code>/<code>$A0</code> in 1/256)
+|-
+| Lexan || 1.06 (<code>$110</code>)
+|-
+| Skip || 2.13 (<code>$110</code> doubled)
 |}
 
 == Size ==

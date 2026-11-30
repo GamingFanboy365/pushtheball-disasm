@@ -9,7 +9,7 @@ Even if the cursor were switched on, it would not work as it stands: confirming 
 == Extra poses ==
 Lexan has two poses that no part of the game uses: one with a hand resting on the table, and one waving.
 
-A few other picture slots are empty, and two small puck images are never used.
+A few other picture slots are empty.
 
 == Missing title and menus ==
 The game's first states, where a title screen or menu would normally go, now do nothing except pass straight on to the match. Two further states contain no code at all.
@@ -21,7 +21,14 @@ The game carries a small launcher of the kind a menu cartridge uses to start one
 The game has code for changing the screen's scroll part-way down the picture, a common way to show a fixed score bar. It is never switched on.
 
 == Unused library code ==
-About fifty small routines in the program are never called, among them a multiply routine and memory-copy helpers. They look like parts of a shared toolkit that came along with the game.
+About fifty small routines in the program are never called. Most of them form the core of a different kind of game: a side-view action game. They handle:
+* walking left and right, and stopping at walls;
+* landing on floors and slopes;
+* a jump that is cut short when the button is let go;
+* a screen that scrolls to follow the character;
+* checking a map of background tiles for solid ground.
+
+The rest are maths helpers (multiplication, division, turning a number into digits) and a sorted list of six numbers that may have been a high-score table. All this suggests the developer built Push the Ball on top of an engine made for other games.
 
 == See also ==
 * [[Push the Ball/Unused content (technical)]]

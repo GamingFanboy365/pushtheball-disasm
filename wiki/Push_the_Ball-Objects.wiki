@@ -5,13 +5,18 @@ The things that move and appear on the table in '''[[Push the Ball]]'''.
 A long table seen from the player's end, with a grid painted on its black surface and gold-and-blue rails. It stands in a bar: lamps on the wall, shelves of bottles, a green box, two goblets, a potted plant and two pillars with a blue-and-gold chevron pattern. The table screen never changes; only the opponent standing in the doorway does.
 
 == Paddles ==
-The player's paddle is a flat, light-blue slab at the near end of the table. The game has eight sizes of it, and it is drawn smaller when it moves up the table, away from the player. The opponent holds a much smaller bar at the far end.
+The player's paddle is a flat, light-blue slab at the near end of the table. The d-pad pushes it around a small area in front of the player; it keeps sliding a little after the button is let go. The game has eight sizes of it, and it is drawn smaller as it moves up the table. The opponent holds a much smaller bar at the far end.
 
 == The puck ==
-A small golden puck, drawn in several sizes. How the game picks the size has not been worked out yet.
+A small golden puck. It is drawn in eight sizes, shrinking as it travels toward the opponent. It slows down very slightly over time but never stops: below a certain speed it simply keeps going, and it bounces off the side rails.
+
+To serve, the player pushes the paddle into the puck while moving forward. Hitting the puck adds the paddle's own movement to it, so a sideways swipe sends it at an angle. There is a top speed.
 
 == Glass cracks ==
-When a goal is scored, a pattern of cracks spreads across the glass at the end where the puck went in: a small one at the far end, a large one at the near end. The point is added to the score when the crack animation finishes.
+When a goal is scored, a pattern of cracks spreads across the glass at the end where the puck went in: a small one at the far end, a large one at the near end (bigger still if the puck was fast). The point is added when the crack animation finishes, and then the paddles and puck are set up again for the next serve.
+
+== Opponents' paddle ==
+The opponent predicts where the puck will cross their end of the table and slides toward that point. Nerual moves slowly, Lexan faster, and Skip about twice as fast again. Skip is also the only one who moves forward: he lunges at the puck when it comes close, then backs off.
 
 == Signs and messages ==
 * '''Name sign''': top left; the opponent's name and "Visine".
@@ -20,7 +25,7 @@ When a goal is scored, a pattern of cracks spreads across the glass at the end w
 * '''FAIL''': flashes when the player loses a match; the game starts over.
 
 == Rail markers ==
-Two small round markers sit on the table's rails: a red one near the front, which switches to yellow in one of its animations, and a tiny one at the far end. What they show has not been worked out yet.
+Two small round markers sit on the table's rails: a red one near the front and a tiny one at the far end. The near one flashes when the player scores, the far one when the opponent scores.
 
 == See also ==
 * [[Push the Ball/Objects (technical)]]

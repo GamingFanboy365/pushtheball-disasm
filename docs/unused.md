@@ -50,12 +50,11 @@ three entries each, all the same (`$D812`, `$38`). Their index
 
 ## Cels no object uses
 
-The object step records refer to cels `$00-$0D`, `$10-$1B` and `$22-$36`.
-These are in the cel table but no step record uses them:
+The object step records refer to cels `$00-$1B` and `$22-$36`. These are in
+the cel table but no step record uses them:
 
 | Cel | Contents |
 |---|---|
-| 14, 15 | one sprite each, from the puck's set |
 | 28-33 | no sprites at all (empty records) |
 | 55, 56 | two more poses of Lexan (one with a hand on the table, one waving) |
 
@@ -83,14 +82,43 @@ These decode cleanly, end in `RTS`/`JMP`, and have no caller. They are
 listed as `code` lines under "not referenced anywhere in this ROM" in the
 annotation file. They include:
 
-* a small byte stack at `$0600` with pointer `$0D` (`$E0A1-$E0C7`);
-* `copy_bytes` (`$E0D9`), `wait_vblank_end` (`$E146`);
-* an 8×8 multiply (`$E4A1`) and other arithmetic (`$E4B7-$E61A`);
-* state helpers that set or increment `game_state` (`$E20C-$E22D`);
-* about 40 more in banks 04, 0E and 0F (sound, object and drawing
-  helpers) that have not been named yet.
+* a small byte stack at `$0600` with pointer `$0D` (`soft_stack_reset`,
+  `soft_push_x`/`_y`, `soft_pop_x`/`_y`);
+* `copy_bytes` (`$E0D9`), `wait_vblank_end` (`$E146`), `blank_palette_now`;
+* arithmetic: `mul8`, `mul16_signed`, `div32_by16`, `word_to_5_digits`,
+  `add_word_to_0514_entry` and `insert_into_top6_list` (a sorted list of six
+  words, possibly a high-score table);
+* state helpers (`next_game_state`, `next_game_substate`, `set_state_aux`,
+  `next_state_aux_group`, `inc_state_aux`);
+* **a platformer-style object engine.** It has:
+  * probe points around an object's hitbox (`obj_point_*`);
+  * a background collision map of 16×16 metatiles with 8-pixel quadrant
+    attributes (`bg_attr_at_point`, `tile_attr_at_point`);
+  * floor and slope snapping (`obj_floor_snap` and its table, `obj_snap_y_*`);
+  * wall stops (`obj_stop_at_wall_tile`, `obj_x_edge_stop`);
+  * d-pad facing (`dpad_to_facing_request`, `obj_apply_facing`) and walking
+    (`obj_walk_right_if_held`);
+  * a jump cut when A is released (`obj_limit_vel_y_by_a`);
+  * scroll-follow gating (`obj_calc_scroll_step`, `gate_obj_step_x`/`_y`,
+    `nudge_scroll_step`).
 
-## Data not yet identified
+  Its zero-page variables are used nowhere else. It looks like a shared
+  engine the game was built on;
+* extra spawners and collision passes for slots 10 and 14-15, which this game
+  never uses (`spawn_slot_10`, `spawn_from_slot_14`, `spawn_slots_14_15`,
+  `collide_0_with_slots_from_14`, `collide_1to8_with_10`,
+  `collide_0_with_14to15`);
+* sound: `snd_mute_unused`, and code at `$8CB0` that reads two variables only
+  the `$EE` music command sets.
 
-Banks 05-0A, 0C and 0D are read during play but their contents are not
-decoded, so unused parts of them (if any) are not listed here yet.
+Several of these contain bugs that never matter, because they are never run.
+* `collide_0_with_slots_from_14` and `spawn_from_slot_14` start and stop at
+  the same index, so they would loop through all 256 values.
+* `dpad_to_facing_request` writes the wrong bits back to the pad state.
+* `obj_vel_from_two_angles` and `obj_load_velocity_indexed` are missing their
+  table base.
+
+## Data not fully checked
+
+Banks 05-0A, 0C and 0D hold the screen-position lookup tables. Whether every
+entry is reachable has not been checked.

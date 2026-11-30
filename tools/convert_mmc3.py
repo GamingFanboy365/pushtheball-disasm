@@ -246,7 +246,12 @@ class Converter:
         while p < lim:
             r = self.rdw(14, p)
             lim = min(lim, r if r > p else lim)
-            cels |= {self.rd(14, r + 8 + k) for k in range(self.rd(14, r + 3))}
+            # the cel list runs from byte 8 to the update routine that
+            # follows the record; the cel count byte does not limit it,
+            # because some update routines set the cel index directly
+            h = self.rdw(14, r)
+            n = h - (r + 8) if r + 8 < h <= r + 8 + 32 else self.rd(14, r + 3)
+            cels |= {self.rd(14, r + 8 + k) for k in range(n)}
             p += 2
         cels.discard(0xFF)
         return cels

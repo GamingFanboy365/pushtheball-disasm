@@ -5,15 +5,15 @@ Object types in '''[[Push the Ball]]'''. An object type leads through <code>obj_
 {| class="wikitable"
 ! Type !! Object !! Cels !! Update routine(s) !! Notes
 |-
-| 0 || player paddle || 0-7 || <code>$C934</code>, <code>$C967</code> || eight sizes; drawn smaller higher up the table
+| 0 || player paddle || 0-7 || <code>$C934</code>, <code>$C967</code> || cel index = (<code>$0300</code> - y) / 16; y limited to <code>$0280-$0300</code>
 |-
-| 1 || puck || 8-13 || <code>$C9B0</code>, <code>$C9DE</code>, <code>$CA0A</code> || third step shows no cel (<code>$FF</code>)
+| 1 || puck || 8-15 || <code>$C9B0</code>, <code>$C9DE</code>, <code>$CA0A</code> || cel index = min((<code>$0300</code> - y) / 64, 11) into a 12-entry list; third step shows no cel
 |-
 | 2 || opponent's paddle || 16 || <code>$CA1C</code>, <code>$CA3C</code> ||
 |-
-| 3 || rail marker (near, red) || 19, 20 || <code>$CA70</code>, <code>$CA7E</code> || second step alternates red/yellow; purpose not decoded
+| 3 || rail marker (near) || 19, 20 || <code>$CA70</code>, <code>$CA7E</code> || flashes when the player scores
 |-
-| 4 || rail marker (far, small) || 17, 18 || <code>$CA93</code>, <code>$CAA1</code> || purpose not decoded
+| 4 || rail marker (far) || 17, 18 || <code>$CA93</code>, <code>$CAA1</code> || flashes when the opponent scores
 |-
 | 5 || large glass crack (near end) || 26, 27 || <code>$CABB</code>, <code>$CB02</code> || at the end, <code>add_opponent_point</code> (<code>$D5D6</code>) and state <code>$46</code>
 |-
@@ -49,6 +49,26 @@ Sub-state <code>$46</code> (<code>$D875</code>) clears all slots and spawns the 
 |}
 Types 5 and 6 are spawned by <code>$D43A</code> and <code>$D46B</code>, PASS by <code>$DBF2</code>, FAIL by <code>$DBC0</code> and PAUSE by <code>$DB56</code>.
 
+== Movement and physics ==
+Positions and velocities are 24-bit: an 8.8 fixed-point value plus a sign byte.
+* <code>$6030-$6080</code>: Y and X positions.
+* <code>$6110-$6160</code>: Y and X velocities.
+* <code>$6340-$6390</code>: Y and X accelerations.
+
+<code>obj_move</code> (<code>$E9F4</code>) adds acceleration to velocity and velocity to position, unless <code>obj_screen_flags</code> (<code>$6190</code>) bits 0-6 AND the frame counter is non-zero. Step records give a starting velocity in bytes 4-7.
+
+The table runs from y = 0 (the opponent's end) to y = <code>$0300</code> (the player's), and x from -<code>$4A</code> to <code>$49</code>. Each frame, <code>puck_rally_update</code> applies:
+* <code>puck_cap_vel_y</code> (<code>$D0FE</code>): vel_y becomes +/-10 when either axis reaches 10;
+* <code>puck_min_vel_y</code> (<code>$D136</code>): never below 0.5;
+* <code>puck_friction</code> (<code>$D164</code>): 1/256 per frame on each axis while that axis's speed is at least 0.5;
+* <code>puck_check_ends_and_sides</code> (<code>$CFCD</code>): y &lt; 0 is a player goal, y &ge; <code>$0310</code> an opponent goal, and leaving the x range reverses vel_x.
+
+=== Serve and hits ===
+* '''Serve''' (<code>player_paddle_serve</code>, <code>$D73E</code>): the puck waits at y <code>$0280</code>. The paddle (accelerated by <code>player_paddle_input</code> at <code>$30</code>/256 per frame) touches it while moving forward at 2 px/frame or more. The puck then gets vel_y = -6 plus the paddle's vel_x.
+* '''Player hit''' (<code>player_paddle_hit_puck</code>, <code>$CE5F</code>, 8-frame cooldown):
+** if the puck is more than 10 behind the paddle, it goes back toward the player's end;
+** otherwise it is nudged 16 farther and sent away, with the paddle's velocity added.
+
 == Collision ==
 Three passes run each frame:
 * slot 0 against slots 1-8 (<code>$C7AE</code>);
@@ -58,7 +78,7 @@ Three passes run each frame:
 The last two compare only every other frame. Only objects whose <code>$61D0,x</code> low nibble is non-zero take part. A contact sets <code>$61E0,x</code> (bit 6 plus the other slot's number) on both objects and subtracts the other's <code>$61C0,x</code> from <code>$61B0,x</code> (unless it is <code>$FF</code>).
 
 == Score ==
-Each side has three counter pairs (opponent <code>$05D3-$05D8</code>, player <code>$05D9-$05DE</code>) that drive the tally on the sign. When the last pair fills, the state becomes <code>$4C</code> (lose) or <code>$4A</code> (win).
+Goals are added by the crack objects when their animation ends. Each side has three counter pairs (opponent <code>$05D3-$05D8</code>, player <code>$05D9-$05DE</code>) that drive the tally on the sign. Each pair counts five goals (the first counter to 2, the second to 3), so after 15 goals the state becomes <code>$4C</code> (lose) or <code>$4A</code> (win). <code>draw_opponent_tally</code> / <code>draw_player_tally</code> redraw the sign from tiles in the second nametable.
 
 == See also ==
 * [[Push the Ball/Objects]]

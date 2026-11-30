@@ -190,7 +190,9 @@ def main():
         while p < lim:
             r = wd(p)
             lim = min(lim, r if r > p else lim)
-            cels |= {rom.b(14, r + 8 + k, 0xC000) for k in range(rom.b(14, r + 3, 0xC000))}
+            h = wd(r)   # the cel list runs up to the update routine after the record
+            n = h - (r + 8) if r + 8 < h <= r + 8 + 32 else rom.b(14, r + 3, 0xC000)
+            cels |= {rom.b(14, r + 8 + k, 0xC000) for k in range(n)}
             p += 2
         cels.discard(0xFF)
         return cels
@@ -297,9 +299,13 @@ def main():
             r = wd(p)
             lim = min(lim, r if r > p else lim)
             n = rom.b(14, r + 3, 0xC000)
-            cl_ = [rom.b(14, r + 8 + k, 0xC000) for k in range(n)]
-            txt.append('    step $%04X: update $%04X, %d frames per cel, cels %s'
-                       % (r, wd(r), rom.b(14, r + 2, 0xC000), ' '.join('%02X' % v for v in cl_)))
+            h = wd(r)
+            m = h - (r + 8) if r + 8 < h <= r + 8 + 32 else n
+            cl_ = [rom.b(14, r + 8 + k, 0xC000) for k in range(m)]
+            iv = [rom.b(14, r + 4 + k, 0xC000) for k in range(4)]
+            txt.append('    step $%04X: update $%04X, %d frames per cel, cel count %d, start velocity %s, cel list %s'
+                       % (r, h, rom.b(14, r + 2, 0xC000), n, ' '.join('%02X' % v for v in iv),
+                          ' '.join('%02X' % v for v in cl_)))
             p += 2
     open(os.path.join(out, 'objects.txt'), 'w').write('\n'.join(txt) + '\n')
 
