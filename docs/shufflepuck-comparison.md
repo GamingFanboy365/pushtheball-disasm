@@ -31,7 +31,7 @@ Reference dumps:
 * **The name sign** reads `<opponent>` over a second line in both. In
   Shufflepuck Café the second line is "Visitor". In Push the Ball it is
   "Visine", stored in the playfield nametable itself.
-* **A robot opponent.** Push the Ball's only opponent is a blue robot.
+* **A robot opponent.** Push the Ball's first opponent is a blue robot.
   Shufflepuck Café's café screen also shows a blue robot among the patrons.
 * **Hardware size.** Both are 128 KiB of program ROM with no CHR ROM: the
   Famicom game uploads its tiles to CHR-RAM, and the OneBus game reads them
@@ -42,10 +42,10 @@ Reference dumps:
 | | Shufflepuck Café | Push the Ball |
 |---|---|---|
 | Start-up | story text over a starfield, title screen (© 1990 Pony Canyon, © 1988 Broderbund) | straight into a match; no title, no text |
-| Choosing an opponent | café screen with a pointer; a portrait screen before the match | none: one opponent. The second nametable holds a list of three names ("Nerual", "Lexan", "Skip"), and the per-opponent tables (`play_variant_handlers`, `play_variant_bank`) have three entries, but all three are the same and the index (`$0500`) is never changed |
-| Other opponents | several, each with portrait and table graphics | sprite cels for two more opponents are in the ROM next to the robot's: a blonde woman with a tiara and a red top (drawn like Shufflepuck Café's opponent "Bejin", which the Famicom game shows in its name sign) and a red hooded figure. Object types 8, 9 and 10 animate the robot, the woman and the hooded figure; only the robot appeared in every test run |
+| Choosing an opponent | café screen with a pointer; a portrait screen before the match | none in play: the game starts against the first opponent and moves to the next after each won match. An opponent-select cursor exists in the code but is never spawned (see [unused.md](unused.md)) |
+| Opponents | several, each with portrait and table graphics | three, met in order: Nerual (a blue robot), Lexan (a blonde woman with a tiara and a red top, drawn like Shufflepuck Café's opponent "Bejin", which the Famicom game shows in its name sign) and Skip (a red hooded figure). Object types 8, 9 and 10; the names come from the list in the second nametable |
 | Menus | ASCII menu text: TOURNAMENT, CONTINUE, RESTART, PASSWORD; paddle, blocker and robot control; new opponent; paddle size, speed, friction, reflection, idle/serve/return speed, block | none; Start pauses |
-| End of game | (not examined) | a game-over object jumps to the multicart launcher, which restarts the game |
+| End of a match | (not examined) | a full tally on one side shows FAIL and restarts the game through the multicart launcher; on the other it shows PASS and loads the next opponent; after the third PASS the game restarts |
 | Code | original 6502, plain opcodes | written from scratch: no byte runs are shared with Shufflepuck Café (no common sequence of 32 bytes or more anywhere in the two ROMs) |
 
 ## Under the hood
@@ -68,6 +68,6 @@ UNROM board. See [mmc3-conversion.md](mmc3-conversion.md).
 
 * Puck physics, opponent behaviour and scoring rules of the two games.
 * Sound and music.
-* Whether any of Push the Ball's three listed names appear in Shufflepuck
-  Café. The Famicom game draws names with tiles, not ASCII, and its names
-  were not decoded here.
+* Whether "Nerual", "Lexan" and "Skip" appear in Shufflepuck Café. The
+  Famicom game draws names with tiles, not ASCII, and its names were not
+  decoded here.

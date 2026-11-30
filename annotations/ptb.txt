@@ -94,6 +94,9 @@ ram $94 snd_jump_ptr
 ram $0200 oam_buffer
 ram $0300 vram_queue ; entries: addr hi, addr lo, flags|count-1, bytes
 ram $0400 palette_buffer ; 128 bytes, sent to the PPU by DMA in NMI
+ram $05D2 opponent_index ; 0 Nerual (robot), 1 Lexan, 2 Skip; +1 after each won match
+ram $05D3 opponent_tally ; $05D3-$05D8: three counter pairs for the sign; when full the match is lost (state $4C)
+ram $05D9 player_tally ; $05D9-$05DE: three counter pairs for the sign; when full the match is won (state $4A)
 ram $0500 play_variant ; never written after boot (always 0); indexes 3-entry tables whose entries are identical
 # object slots: 16 parallel arrays of 16 bytes in PRG-RAM, indexed by X
 ram $6000 obj_type ; $FF = free
@@ -146,7 +149,6 @@ code $C86F
 code $D7E2
 code $D8BD
 code $D8E8
-code $DA44
 codeptrs $C0D7-$C0E4 game_state_table
 
 code $C0C4 run_game_state
@@ -164,6 +166,15 @@ code $C7AE collide_0_with_1to8
 code $C7D9 collide_0_with_9 ; on alternate frames
 code $C83D collide_1to8_with_9 ; on alternate frames
 code $C8AC clear_contact_flags
+code $D5D6 add_opponent_point
+code $D650 add_player_point
+code $DB09 spawn_opponent ; object type 8, 9 or 10 by opponent_index
+code $DB88 show_opponent_name ; copies the name for opponent_index from nametable_1 into the sign
+code $DBC0 spawn_fail ; object type 12: FAIL, then restart
+code $DBF2 spawn_pass ; object type 13: PASS, then next opponent
+code $DA44 spawn_select_cursor ; object type 7; never called (the opponent select screen is cut)
+code $D4A1 select_cursor_place ; Y position from opponent_index
+code $D4B8 select_cursor_input ; Left/Right change opponent_index, A confirms (state $44, which clears it again)
 codeptrs $C123-$C128 play_variant_handlers ; three identical entries
 bytes $C129-$C12B play_variant_bank ; PRG bank (x2) for $A000, three identical entries
 codeptrs $C2D8-$C2DF
