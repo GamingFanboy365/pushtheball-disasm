@@ -8,12 +8,14 @@ committed.  Output:
 
   tiles/chr_NN.png        every 1 KiB CHR bank (64 tiles, 16-colour), drawn
                           with the background palette (banks 12-15) or the
-                          sprite palette (banks 0-11); 2x scale
+                          sprite palette (banks 0-11); native size
+  tiles_2x/chr_NN.png     the same at 2x
   tiles/chr_NN.bin        the bank's raw 2 KiB of 16-colour tile data
   screens/nametable_N.png the two nametables in bank 04 as the PPU draws them
   screens/nametable_N.bin raw 1 KiB nametable + attribute data
   cels/cel_NN.png         each of the 57 animation cels, assembled from its
-                          sprite list (flips and palette applied), 2x scale
+                          sprite list (flips and palette applied), native size
+  cels_2x/cel_NN.png      the same at 2x
   cels/cels.txt           cel table: CHR bank, palette, hitbox, sprite list
   palettes/palettes.png   the screen's 128-entry palette and the sprite
                           palettes the cels load
@@ -122,7 +124,7 @@ def main():
         raise SystemExit('unexpected input ROM; expected SHA-1 %s' % INPUT_SHA1)
     rom = Rom(data)
     out = a.out
-    for d in ('tiles', 'screens', 'cels', 'palettes', 'banks'):
+    for d in ('tiles', 'tiles_2x', 'screens', 'cels', 'cels_2x', 'palettes', 'banks'):
         os.makedirs(os.path.join(out, d), exist_ok=True)
 
     vt = screen_palette(rom)
@@ -144,7 +146,8 @@ def main():
             for y in range(8):
                 for x in range(8):
                     img[(t // 16) * 8 + y][(t % 16) * 8 + x] = colf(px[y][x])
-        png(os.path.join(out, 'tiles', 'chr_%02X.png' % bank), 128, 32, img, 2)
+        png(os.path.join(out, 'tiles', 'chr_%02X.png' % bank), 128, 32, img)
+        png(os.path.join(out, 'tiles_2x', 'chr_%02X.png' % bank), 128, 32, img, 2)
         open(os.path.join(out, 'tiles', 'chr_%02X.bin' % bank), 'wb').write(rom.prg[bank * 0x800:(bank + 1) * 0x800])
 
     # nametables
@@ -194,7 +197,8 @@ def main():
                 for xx in range(8):
                     if row[xx]:
                         img[sy - y0 + yy][sx - x0 + xx] = nes_rgb(pal[row[xx]])
-        png(os.path.join(out, 'cels', 'cel_%02d.png' % i), w, h, img, 2)
+        png(os.path.join(out, 'cels', 'cel_%02d.png' % i), w, h, img)
+        png(os.path.join(out, 'cels_2x', 'cel_%02d.png' % i), w, h, img, 2)
     open(os.path.join(out, 'cels', 'cels.txt'), 'w').write('\n'.join(lines) + '\n')
 
     # palettes

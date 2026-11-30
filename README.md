@@ -18,6 +18,7 @@ cp /path/to/your/dump.nes ptb.nes                 # git-ignored
 python3 tools/build.py                            # source in build/src/, ROM in build/ptb.nes
 python3 tools/convert_mmc3.py ptb.nes --report    # NES MMC3 version in build/ptb_mmc3.nes
 python3 tools/extract_assets.py ptb.nes           # tiles, screens, cels, palettes in build/assets/
+python3 tools/make_ips.py ptb.nes                 # IPS patches in build/patches/
 python3 tools/selftest.py                         # no ROM needed
 ```
 
@@ -49,6 +50,11 @@ console type).
 * [docs/shufflepuck-comparison.md](docs/shufflepuck-comparison.md): what Push
   the Ball shares with the Famicom Shufflepuck Café and what differs, on
   screen and in hardware
+* [docs/unused.md](docs/unused.md): unused and cut content (the opponent
+  select screen, states that are never entered, cels no object uses,
+  multicart leftovers, routines nothing calls)
+* [docs/patches.md](docs/patches.md): IPS patches, e.g. choosing the
+  opponent
 * [docs/mmc3-conversion.md](docs/mmc3-conversion.md): the OneBus → MMC3
   conversion, why MMC3 rather than UNROM/MMC1, and how it was checked
 
@@ -59,9 +65,9 @@ Measured by `python3 tools/progress.py --write` (not estimated):
 <!-- PROGRESS START -->
 | Measure | Count | |
 |---|---|---|
-| Subroutines named | 72 / 230 | 31% |
+| Subroutines named | 81 / 230 | 35% |
 | Jump/branch targets named | 9 / 544 | 1% |
-| RAM/register addresses named | 117 / 460 | 25% |
+| RAM/register addresses named | 120 / 460 | 26% |
 | Data blocks described | 115 |  |
 | Code bytes traced (banks 04, 0E, 0F) | 16280 |  |
 | Tracing warnings | 0 |  |
