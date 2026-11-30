@@ -57,6 +57,7 @@ BANK = 0x2000
 # RAM the game never uses (only cleared at boot)
 MMC3_SEL = 0x07F0       # last value written to $8000
 NMI_SAVED_SEL = 0x07F1  # MMC3_SEL on NMI entry
+PAL_COUNT = 0x07F2      # loop counter for the palette upload
 FREE_START, FREE_END = 0xFA00, 0xFFD3   # inclusive; zero fill in bank 0F
 
 CEL_BANK = 0x0B          # bank whose $8A00 table lists every cel
@@ -64,6 +65,11 @@ SCREEN_HEADER = 0xC003   # bank 0E
 NT_ROM = [(4, 0x8000), (4, 0x8400)]  # raw nametables (bank, address)
 BG_BANKS = range(12, 16)            # 1 KiB CHR banks used by the playfield
 SPRITE_BANKS = range(0, 12)
+OBJ_TYPES = 0xC900                  # bank 0E: object type table
+NUM_TYPES = 14
+OPPONENT_TYPES = (8, 9, 10)         # Nerual, Lexan, Skip (by opponent_index)
+OPPONENT_INDEX = 0x05D2
+SHARED_SPRITE_PALETTES = 2          # palettes 0-1 for everything, 2-3 per opponent
 # code left unreachable by the JMPs patched over the start of a routine,
 # plus the launcher stub (its $41xx writes do nothing on a NES)
 DEAD_AFTER_PATCH = [(0xE152, 0xE1A3), (0xE234, 0xE237), (0xE23B, 0xE23E),
@@ -87,6 +93,7 @@ class Converter:
         self.ann = annotations.parse(ann_path)
         self.chr = bytearray(16 * 1024)
         self.report = []
+        self.see_through_black = True
 
     def off(self, bank, addr):
         base = self.dis.base(bank)
@@ -231,6 +238,19 @@ class Converter:
                 c = pals[p].get(s)
                 self.palmap[p * 4 + s] = first_idx[c] if c is not None else 0
 
+    def type_cels(self, t):
+        """Cels named by the step records of object type t."""
+        anims = self.rdw(14, self.rdw(14, OBJ_TYPES + 2 * t))
+        steps = self.rdw(14, anims)
+        cels, p, lim = set(), steps, 0x10000
+        while p < lim:
+            r = self.rdw(14, p)
+            lim = min(lim, r if r > p else lim)
+            cels |= {self.rd(14, r + 8 + k) for k in range(self.rd(14, r + 3))}
+            p += 2
+        cels.discard(0xFF)
+        return cels
+
     def sprites(self):
         sp = self.sprpal
         cel_tab = 0x8A00
@@ -243,8 +263,8 @@ class Converter:
             for s in range(n):
                 e = c + 0x14 + 4 * s
                 t = self.rd(CEL_BANK, e + 2)
-                entries.append((self.off(CEL_BANK, e + 3), bank + (t >> 6), t & 0x3E))
-        pairs = sorted({(b, t) for _, b, t in entries})
+                entries.append((self.off(CEL_BANK, e + 3), bank + (t >> 6), t & 0x3E, i))
+        pairs = sorted({(b, t) for _, b, t, _ in entries})
         pix = {}
         for b, t in pairs:
             a = vtgfx.tile16(self.rom.prg, b * 0x800 + t * 32)
@@ -259,51 +279,100 @@ class Converter:
                     if p:
                         cnt[sp[p]] = cnt.get(sp[p], 0) + 1
             use[k] = cnt
-        # choose four 3-colour palettes: start from the most-used colour
-        # sets, then alternate between giving each pair its best palette and
-        # re-picking each palette's three colours for the pairs that use it
-        import itertools
-        weight = {k: sum(c.values()) for k, c in use.items()}
-        allc = sorted({c for cnt in use.values() for c in cnt})
+        # Who uses each pair: one of the opponents (only one is ever on the
+        # table, so each gets its own palettes) or everything else.
+        opp_cels = [self.type_cels(t) for t in OPPONENT_TYPES]
+        other_cels = set()
+        for t in range(NUM_TYPES):
+            if t not in OPPONENT_TYPES:
+                other_cels |= self.type_cels(t)
+        users = {}
+        for _, b, t, cel in entries:
+            if cel in other_cels:
+                users.setdefault((b, t), set()).add('shared')
+            for k, cs in enumerate(opp_cels):
+                if cel in cs:
+                    users.setdefault((b, t), set()).add(k)
+        bank_owner = {}
+        for (b, t), u in users.items():
+            for x in u:
+                bank_owner.setdefault(b, set()).add(x)
+        owner = {}
+        for k in pairs:
+            u = users.get(k) or bank_owner.get(k[0], {'shared'})  # unreferenced cels: by bank
+            owner[k] = next(iter(u)) if len(u) == 1 else 'shared'
+        nopp = len(OPPONENT_TYPES)
 
-        def cost(cnt, p):
+        import itertools
+
+        # The opponents stand in front of the black doorway, where the
+        # backdrop colour shows through transparent pixels.  Their black
+        # pixels can therefore be left transparent instead of using one of
+        # the sprite palette's three colours.
+        backdrop = self.vtpal[0]
+        see_through = self.see_through_black
+
+        def cost(cnt, p, k=None):
             if not p:
                 return float('inf')
-            return sum(n * min(dist(c, q) for q in p) for c, n in cnt.items())
+            total = 0
+            for c, n in cnt.items():
+                if see_through and c == backdrop and k is not None and owner[k] != 'shared':
+                    continue
+                total += n * min(dist(c, q) for q in p)
+            return total
 
-        seeds = sorted(use, key=lambda k: -weight[k])
-        pals = []
-        for k in seeds:
-            key = sorted(use[k], key=lambda c: -use[k][c])[:3]
-            if key and all(set(key) != set(p) for p in pals):
-                pals.append(key)
-            if len(pals) == 4:
-                break
-        for _ in range(20):
-            groups = {i: [] for i in range(4)}
+        def fit(members, fallback):
+            if not members:
+                return fallback
+            cand = sorted({c for k in members for c in use[k]})
+            if see_through and all(owner[k] != 'shared' for k in members):
+                cand = [c for c in cand if c != backdrop] or cand
+            return list(min(itertools.combinations(cand, min(3, len(cand))),
+                            key=lambda p: sum(cost(use[k], p, k) for k in members)))
+
+        def seed(keys, n, drop=()):
+            out = []
+            for k in sorted(keys, key=lambda k: -sum(use[k].values())):
+                key = sorted((c for c in use[k] if c not in drop), key=lambda c: -use[k][c])[:3]
+                if key and all(set(key) != set(p) for p in out):
+                    out.append(key)
+                if len(out) == n:
+                    break
+            while len(out) < n:
+                out.append(out[-1] if out else [0x0F])
+            return out
+
+        ns = SHARED_SPRITE_PALETTES
+        shared = seed([k for k in pairs if owner[k] == 'shared'], ns)
+        own = [seed([k for k in pairs if owner[k] == o], 4 - ns, (backdrop,) if see_through else ())
+               for o in range(nopp)]
+
+        def palset(o):
+            return shared + (own[o] if o != 'shared' else [])
+
+        for _ in range(30):
+            choice = {}
             for k in pairs:
-                groups[min(range(4), key=lambda i: cost(use[k], pals[i]))].append(k)
-            new = []
-            for i in range(4):
-                members = groups[i] or seeds[:1]
-                cand = sorted({c for k in members for c in use[k]}) or allc
-                best = min(itertools.combinations(cand, min(3, len(cand))),
-                           key=lambda p: sum(cost(use[k], p) for k in members))
-                new.append(list(best))
-            if new == pals:
+                ps = palset(owner[k])
+                choice[k] = min(range(len(ps)), key=lambda i: cost(use[k], ps[i], k))
+            new_shared = [fit([k for k in pairs if choice[k] == i], shared[i]) for i in range(ns)]
+            new_own = [[fit([k for k in pairs if owner[k] == o and choice[k] == i], own[o][i - ns])
+                        for i in range(ns, 4)] for o in range(nopp)]
+            if new_shared == shared and new_own == own:
                 break
-            pals = new
-        pals = [sorted(p) for p in pals]
-
-        choice = {k: min(range(4), key=lambda i: cost(use[k], pals[i])) for k in pairs}
-        lost = sum(1 for k in pairs if not set(use[k]) <= set(pals[choice[k]]))
+            shared, own = new_shared, new_own
+        lost = sum(1 for k in pairs if not (set(use[k]) - ({backdrop} if see_through and owner[k] != 'shared' else set()))
+                   <= set(palset(owner[k])[choice[k]]))
         # encode the pairs
         for (b, t), p in choice.items():
-            pal = pals[p]
+            pal = palset(owner[(b, t)])[p]
+            clear = see_through and owner[(b, t)] != 'shared' and backdrop not in pal
             for half in (0, 1):
                 rows = []
                 for r in pix[(b, t)][half * 8:half * 8 + 8]:
-                    rows.append([0 if v == 0 else 1 + min(range(len(pal)), key=lambda i: dist(pal[i], sp[v]))
+                    rows.append([0 if v == 0 or (clear and sp[v] == backdrop) else
+                                 1 + min(range(len(pal)), key=lambda i: dist(pal[i], sp[v]))
                                  for v in r])
                 o = b * 0x400 + (t + half) * 16
                 self.chr[o:o + 16] = vtgfx.encode2(rows)
@@ -313,23 +382,32 @@ class Converter:
             for t in range(64):
                 if (b, t) in done:
                     continue
-                pal = pals[0] or [0x0F]
+                pal = shared[0]
                 rows = [[0 if v == 0 else 1 + min(range(len(pal)), key=lambda i: dist(pal[i], sp[v]))
                          for v in r] for r in vtgfx.tile16(self.rom.prg, b * 0x800 + t * 32)]
                 self.chr[b * 0x400 + t * 16:b * 0x400 + t * 16 + 16] = vtgfx.encode2(rows)
         # palette bits in every sprite entry
-        for o, b, t in entries:
+        for o, b, t, _ in entries:
             self.prg[o] = (self.prg[o] & 0xFC) | choice[(b, t)]
-        # NES sprite entries -> VT sprite palette index
+        # one 32-byte NES palette map per opponent: the background and the
+        # shared sprite palettes are the same in all; the last sprite
+        # palette(s) belong to that opponent
         first_idx = {}
         for v in range(1, 16):
             first_idx.setdefault(sp[v], vtgfx.pal_index(v, 0, True))
-        for p in range(4):
-            for s, c in enumerate(pals[p]):
-                self.palmap[16 + p * 4 + 1 + s] = first_idx[c]
-        self.palmap[16] = self.palmap[0]
-        self.report.append('sprites: %d 8x16 tile pairs, palettes %s, %d pairs approximated'
-                           % (len(pairs), ' / '.join(' '.join('%02X' % c for c in p) for p in pals), lost))
+        bg = self.palmap[:16]
+        self.palmap = []
+        for o in range(nopp):
+            m = bg + [0] * 16
+            for p, pal in enumerate(palset(o)):
+                for s_, c in enumerate(pal):
+                    m[16 + p * 4 + 1 + s_] = first_idx[c]
+            m[16] = m[0]
+            self.palmap += m
+        fmt = lambda p: ' '.join('%02X' % c for c in p)
+        self.report.append('sprites: %d 8x16 tile pairs, %d approximated; shared palettes %s; per opponent %s'
+                           % (len(pairs), lost, ' / '.join(fmt(p) for p in shared),
+                              '; '.join('%d: %s' % (o, ' / '.join(fmt(p) for p in own[o])) for o in range(nopp))))
 
     # -- 2, 4, 5. code ---------------------------------------------------
     def patch(self, bank, addr, data):
@@ -344,6 +422,7 @@ class Converter:
                 raise SystemExit('free area not empty at $%04X' % a)
         syms = {
             'MMC3_SEL': MMC3_SEL, 'NMI_SAVED_SEL': NMI_SAVED_SEL,
+            'PAL_COUNT': PAL_COUNT, 'OPPONENT_INDEX': OPPONENT_INDEX,
             'prg_8000_bank_x2': 0x30, 'prg_a000_bank_x2': 0x31,
             'ppu_ctrl_shadow': 0x18, 'palette_buffer': 0x0400,
         }
@@ -423,13 +502,25 @@ upload_palette_nes:
     sta $2006
     lda #$00
     sta $2006
-    ldx #$00
+    lda OPPONENT_INDEX  ; one 32-byte map per opponent
+    cmp #$03
+    bcc pal_opp_ok
+    lda #$00
+pal_opp_ok:
+    asl a
+    asl a
+    asl a
+    asl a
+    asl a
+    tax
+    lda #$20
+    sta PAL_COUNT
 pal_loop:
     ldy palmap,x
     lda palette_buffer,y
     sta $2007
     inx
-    cpx #$20
+    dec PAL_COUNT
     bne pal_loop
     rts
 palmap:
@@ -510,12 +601,15 @@ def main():
     ap.add_argument('--ann', default=os.path.join(ROOT, 'annotations', 'ptb.txt'))
     ap.add_argument('--report', action='store_true', help='print what was converted')
     ap.add_argument('--any-rom', action='store_true', help='skip the SHA-1 check')
+    ap.add_argument('--opaque-black', action='store_true',
+                    help="keep the opponents' black pixels as a palette colour")
     a = ap.parse_args()
     data = open(a.rom, 'rb').read()
     sha = hashlib.sha1(data).hexdigest()
     if sha != INPUT_SHA1 and not a.any_rom:
         raise SystemExit('unexpected input ROM (SHA-1 %s); expected %s' % (sha, INPUT_SHA1))
     c = Converter(data, a.ann)
+    c.see_through_black = not a.opaque_black
     out = c.run()
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     open(a.out, 'wb').write(out)

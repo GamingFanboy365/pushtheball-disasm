@@ -55,16 +55,29 @@ All of it is computed from the input ROM and `annotations/ptb.txt`.
    nametables in bank 04 are rewritten. Every playfield tile is re-encoded
    as a 4-colour tile. No colours are lost.
 6. **Sprite graphics.** All sprites are 8×16. The converter collects every
-   sprite tile pair used by the 57 cels. It picks four 3-colour NES sprite
-   palettes, alternating between assigning each pair the palette that draws
-   it best and re-picking each palette's colours for its pairs. The chosen
-   palette number goes into the attribute byte of each sprite entry in the
-   cel data. Pairs with more than three colours, or colours outside their
-   palette, get the nearest colour.
+   sprite tile pair used by the 57 cels and sorts them by who uses them:
+   one of the three opponents (object types 8, 9, 10), or everything else
+   (paddles, puck, text, glass cracks). Only one opponent is ever on the
+   table, so the four NES sprite palettes are split:
+   * palettes 0-1 are shared and the same in every match;
+   * palettes 2-3 are chosen separately for each opponent.
+
+   The opponents stand in front of the black doorway, so their black
+   pixels are left transparent and the black backdrop shows through. That
+   frees a palette slot in every opponent sprite. (`--opaque-black` turns
+   this off.)
+
+   Palettes are picked by alternating two steps: give each pair the
+   palette that draws it best, then re-pick each palette's colours for the
+   pairs using it. The palette number goes into the attribute byte of
+   each sprite entry in the cel data. Pairs that still have more colours
+   than their palette get the nearest colour.
 7. **Palette upload.** The game still builds its 128-byte VT palette at
    `$0400`. `upload_palette` is replaced by a loop that sends 32 bytes to
    `$3F00`, each taken from the VT entry the converter chose for that NES
-   slot. Palette changes made by the game still show.
+   slot. There is one such 32-entry map per opponent, picked by
+   `opponent_index` (`$05D2`), with `$07F2` as the loop counter. Palette
+   changes made by the game still show.
 8. **Removed writes.** `$2010` (video mode), `$2018`/`$201A` (outer CHR bank)
    and `$4034` (DMA target) writes become NOPs. On a NES, `$2010-$201F` mirror
    the PPU registers, so these writes would land on `$2000`, `$2002`, `$2004`
@@ -88,7 +101,12 @@ background colours are identical; sprite colours are close.
 ## Known limits
 
 * Sprite colours are approximated where a sprite uses more than three
-  colours. The `--report` output shows how many tile pairs that affects.
+  colours. The `--report` output shows how many tile pairs that affects. In
+  a match the three opponents come out pixel-exact. The only differences
+  left on screen are in the shared objects: the paddle's light blue
+  (`$31` shown as `$3C`) and a shade of the puck (`$28` shown as `$38`).
+* Where an opponent sprite overlaps something other than black, its black
+  outline pixels show that instead.
 * Tiles the game writes into the playfield while it runs (name sign, score)
   take the palette of the area they land in. The converter does not check
   that they fit; in the test runs the name sign and score looked right.
