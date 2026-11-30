@@ -84,10 +84,10 @@ ram $88 burst_row_addr_lo
 ram $89 burst_row_addr_hi
 ram $8A burst_col_addr_lo
 ram $8B burst_col_addr_hi
-ram $8C camera_x_lo
-ram $8D camera_x_hi
-ram $8E camera_y_lo
-ram $8F camera_y_hi
+ram $8C camera_y_lo
+ram $8D camera_y_hi
+ram $8E camera_x_lo
+ram $8F camera_x_hi
 ram $94 snd_jump_ptr
 
 # ---- other RAM -------------------------------------------------------------
@@ -99,12 +99,12 @@ ram $0500 play_variant ; never written after boot (always 0); indexes 3-entry ta
 ram $6000 obj_type ; $FF = free
 ram $6010 obj_step
 ram $6020 obj_anim ; high nibble group, low nibble animation
-ram $6040 obj_x_lo
-ram $6050 obj_x_hi
-ram $6070 obj_y_lo
-ram $6080 obj_y_hi
-ram $6090 obj_screen_x
-ram $60A0 obj_screen_y
+ram $6040 obj_y_lo
+ram $6050 obj_y_hi
+ram $6070 obj_x_lo
+ram $6080 obj_x_hi
+ram $6090 obj_screen_y
+ram $60A0 obj_screen_x
 ram $60B0 obj_cel ; cel shown, $FF = none
 ram $60D0 obj_cel_tick
 ram $60E0 obj_cel_time
@@ -115,10 +115,10 @@ ram $61B0 obj_hp ; $FF = cannot be hurt; lowered by the other object's obj_damag
 ram $61C0 obj_damage
 ram $61D0 obj_collide ; low nibble non-zero: takes part in collision checks
 ram $61E0 obj_hit_by ; bit 6 set on contact, low bits: slot of the other object; bit 6 cleared every frame
-ram $6260 obj_box_left ; hitbox extents around obj_x/obj_y
-ram $6270 obj_box_up
-ram $6280 obj_box_right
-ram $6290 obj_box_down
+ram $6260 obj_box_up ; hitbox extents around obj_y/obj_x
+ram $6270 obj_box_left
+ram $6280 obj_box_down
+ram $6290 obj_box_right
 ram $6200 obj_cels_ptr_lo
 ram $6210 obj_cels_ptr_hi
 ram $6220 obj_update_lo
@@ -153,11 +153,11 @@ code $C0C4 run_game_state
 code $C110 state_play ; sub-states through play_substate_table
 code $D812 play_dispatch
 code $C63A box_center_a
-code $C641 box_center_a_x
-code $C669 box_center_a_y
+code $C641 box_center_a_y
+code $C669 box_center_a_x
 code $C691 box_center_b
-code $C698 box_center_b_x
-code $C6C0 box_center_b_y
+code $C698 box_center_b_y
+code $C6C0 box_center_b_x
 code $C6E8 boxes_overlap ; carry set when the two hitboxes overlap
 code $C74B record_contact ; marks both obj_hit_by and applies obj_damage to obj_hp
 code $C7AE collide_0_with_1to8

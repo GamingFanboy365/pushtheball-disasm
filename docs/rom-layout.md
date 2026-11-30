@@ -22,10 +22,10 @@ Reached through `$8A00 + 2 * cel` (`$8B00` for cels 128 and up).
 |---|---|---|
 | 0 | 2 | first tile number; / 64 gives the 1 KiB CHR bank loaded into the object's sprite slots |
 | 2 | 8 | four sprite palette pointers (0 = none); palette N goes to sprite palette N |
-| 10 | 8 | hitbox: left, up, right, down extents, then four more bytes stored to `$63A0-$63D0` |
+| 10 | 8 | hitbox: up, left, down, right extents, then four more bytes stored to `$63A0-$63D0` |
 | 18 | 1 | not read by the drawing code |
 | 19 | 1 | number of sprites |
-| 20 | 4 per sprite | Y offset, X offset, tile (added to the slot base), attribute (flip bits are EORed in) |
+| 20 | 4 per sprite | Y offset, X offset (added to the object's screen position), tile (added to the slot base), attribute (flip bits are EORed in) |
 
 ## Object type tables (bank 0E)
 
