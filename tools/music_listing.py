@@ -218,7 +218,9 @@ def list_channel(rom, ch, ptr):
             elif op == 0xE9:
                 emit(p, 2, 'duty $%02X' % x)
             elif op == 0xEA:
-                state['transpose'] = -(x & 0x7F) // 2 if x & 0x80 else x // 2
+                # the operand is in semitones; the driver stores it doubled
+                # (a word index into the pitch table), bit 7 meaning down
+                state['transpose'] = -(x & 0x7F) if x & 0x80 else x
                 emit(p, 2, 'transpose %+d' % state['transpose'])
             elif op == 0xEB:
                 if x == 0:
