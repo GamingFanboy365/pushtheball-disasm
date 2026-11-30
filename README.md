@@ -17,7 +17,7 @@ Requirements: Python 3.8+ and cc65 (`ca65`, `ld65`).
 cp /path/to/your/dump.nes ptb.nes                 # git-ignored
 python3 tools/build.py                            # source in build/src/, ROM in build/ptb.nes
 python3 tools/convert_mmc3.py ptb.nes --report    # NES MMC3 version in build/ptb_mmc3.nes
-python3 tools/extract_assets.py ptb.nes           # tiles, screens, cels, palettes in build/assets/
+python3 tools/extract_assets.py ptb.nes           # tiles, screens, metasprites, palettes in build/assets/
 python3 tools/make_ips.py ptb.nes                 # IPS patches in build/patches/
 python3 tools/selftest.py                         # no ROM needed
 ```

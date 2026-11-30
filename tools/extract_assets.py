@@ -13,10 +13,19 @@ committed.  Output:
   tiles/chr_NN.bin        the bank's raw 2 KiB of 16-colour tile data
   screens/nametable_N.png the two nametables in bank 04 as the PPU draws them
   screens/nametable_N.bin raw 1 KiB nametable + attribute data
-  cels/cel_NN.png         each of the 57 animation cels, assembled from its
-                          sprite list (flips and palette applied), native size
-  cels_2x/cel_NN.png      the same at 2x
-  cels/cels.txt           cel table: CHR bank, palette, hitbox, sprite list
+  metasprites/metasprite_NN_<object>.png
+                          each of the 57 metasprites (the code calls them
+                          cels), assembled from its sprite list with flips
+                          and palette applied, native size; <object> names
+                          the object type that uses it, or 'unused'
+  metasprites/metasprites.json
+                          every metasprite as data: object types, CHR bank,
+                          palette, hitbox, origin (where the object's
+                          position falls in the PNG) and each 8x16 sprite's
+                          offset, CHR bank, tile and flips
+  metasprites/metasprites.txt  the same as a plain table
+  metasprites/sheet.png   all metasprites on one sheet, in cel order
+  metasprites_2x/         the PNGs and sheet at 2x
   palettes/palettes.png   the screen's 128-entry palette and the sprite
                           palettes the cels load
   palettes/palettes.txt   the same as NES colour numbers
@@ -46,6 +55,9 @@ CEL_BANK = 0x0B
 SCREEN_HEADER = 0xC003    # bank 0E
 OBJ_TYPES = 0xC900        # bank 0E, 14 types
 NUM_TYPES = 14
+TYPE_NAMES = {0: 'player_paddle', 1: 'puck', 2: 'opponent_paddle', 3: 'rail_marker_near',
+              4: 'rail_marker_far', 5: 'crack_near', 6: 'crack_far', 7: 'select_cursor',
+              8: 'nerual', 9: 'lexan', 10: 'skip', 11: 'pause', 12: 'fail', 13: 'pass'}
 
 
 def png(path, w, h, rgb, scale=1):
@@ -124,7 +136,7 @@ def main():
         raise SystemExit('unexpected input ROM; expected SHA-1 %s' % INPUT_SHA1)
     rom = Rom(data)
     out = a.out
-    for d in ('tiles', 'tiles_2x', 'screens', 'cels', 'cels_2x', 'palettes', 'banks'):
+    for d in ('tiles', 'tiles_2x', 'screens', 'metasprites', 'metasprites_2x', 'palettes', 'banks'):
         os.makedirs(os.path.join(out, d), exist_ok=True)
 
     vt = screen_palette(rom)
@@ -168,10 +180,32 @@ def main():
                         img[ty * 8 + y][tx * 8 + x] = back if p == 0 else nes_rgb(vt[vtgfx.pal_index(p, pa, False)])
         png(os.path.join(out, 'screens', 'nametable_%d.png' % n), 256, 240, img)
 
-    # cels
+    # metasprites (the code calls them cels): one per cel record
+    def wd(a):
+        return rom.w(14, a, 0xC000)
+
+    def type_cels(t):
+        steps = wd(wd(wd(OBJ_TYPES + 2 * t)))
+        cels, p, lim = set(), steps, 0x10000
+        while p < lim:
+            r = wd(p)
+            lim = min(lim, r if r > p else lim)
+            cels |= {rom.b(14, r + 8 + k, 0xC000) for k in range(rom.b(14, r + 3, 0xC000))}
+            p += 2
+        cels.discard(0xFF)
+        return cels
+
+    used_by = {}
+    for t in range(NUM_TYPES):
+        for c in type_cels(t):
+            used_by.setdefault(c, []).append(t)
     lines = ['cel  addr   chr  palette  hitbox(up,left,down,right,+4)    sprites (y,x,tile,attr)']
+    meta = []
+    placed = []
     for i, c in enumerate(cl):
         pal = sprite_pal(rom, c['pals'][0]) if c['pals'][0] else spal
+        types = used_by.get(i, [])
+        label = '_'.join(TYPE_NAMES[t] for t in types) if types else 'unused'
         spr = []
         for (y, x, t, at) in c['sprites']:
             sy, sx = (y ^ 0x80) - 0x80, (x ^ 0x80) - 0x80
@@ -180,7 +214,18 @@ def main():
         lines.append('%3d  $%04X  %02X   $%04X    %s    %s' % (
             i, c['addr'], c['chr'], c['pals'][0], ' '.join('%02X' % v for v in c['hitbox']),
             ' '.join('(%d,%d,%02X,%02X)' % s for s in c['sprites'])))
+        entry = {
+            'cel': i, 'name': label, 'object_types': types,
+            'record': '$%04X' % c['addr'], 'chr_bank': c['chr'],
+            'palette': '$%04X' % c['pals'][0],
+            'hitbox': dict(zip(('up', 'left', 'down', 'right'), c['hitbox'][:4])),
+            'sprites': [{'x': sx, 'y': sy, 'chr_bank': bank, 'tile': tile,
+                         'hflip': bool(at & 0x40), 'vflip': bool(at & 0x80), 'attr': at}
+                        for sy, sx, bank, tile, at in spr],
+        }
+        meta.append(entry)
         if not spr:
+            entry['image'] = None
             continue
         x0 = min(s[1] for s in spr)
         y0 = min(s[0] for s in spr)
@@ -197,9 +242,35 @@ def main():
                 for xx in range(8):
                     if row[xx]:
                         img[sy - y0 + yy][sx - x0 + xx] = nes_rgb(pal[row[xx]])
-        png(os.path.join(out, 'cels', 'cel_%02d.png' % i), w, h, img)
-        png(os.path.join(out, 'cels_2x', 'cel_%02d.png' % i), w, h, img, 2)
-    open(os.path.join(out, 'cels', 'cels.txt'), 'w').write('\n'.join(lines) + '\n')
+        name = 'metasprite_%02d_%s.png' % (i, label)
+        png(os.path.join(out, 'metasprites', name), w, h, img)
+        png(os.path.join(out, 'metasprites_2x', name), w, h, img, 2)
+        entry['image'] = name
+        entry['size'] = [w, h]
+        entry['origin'] = [-x0, -y0]   # where the object's position falls in the image
+        placed.append((img, w, h))
+    open(os.path.join(out, 'metasprites', 'metasprites.txt'), 'w').write('\n'.join(lines) + '\n')
+    import json
+    open(os.path.join(out, 'metasprites', 'metasprites.json'), 'w').write(json.dumps(meta, indent=1) + '\n')
+    # overview sheet, in cel order (empty cels skipped)
+    sheet_w, gap = 512, 4
+    pos, x, y, rowh = [], gap, gap, 0
+    for img, w, h in placed:
+        if x + w + gap > sheet_w:
+            x, y, rowh = gap, y + rowh + gap, 0
+        pos.append((x, y))
+        x += w + gap
+        rowh = max(rowh, h)
+    sheet_h = y + rowh + gap
+    bgc = (48, 48, 48)
+    sheet = [[bgc] * sheet_w for _ in range(sheet_h)]
+    for (img, w, h), (px, py) in zip(placed, pos):
+        for yy in range(h):
+            for xx in range(w):
+                if img[yy][xx] is not None:
+                    sheet[py + yy][px + xx] = img[yy][xx]
+    png(os.path.join(out, 'metasprites', 'sheet.png'), sheet_w, sheet_h, sheet)
+    png(os.path.join(out, 'metasprites_2x', 'sheet.png'), sheet_w, sheet_h, sheet, 2)
 
     # palettes
     ptrs = sorted({c['pals'][0] for c in cl if c['pals'][0]})
@@ -214,8 +285,6 @@ def main():
     open(os.path.join(out, 'palettes', 'palettes.txt'), 'w').write('\n'.join(txt) + '\n')
 
     # object tables
-    def wd(a):
-        return rom.w(14, a, 0xC000)
     txt = []
     for t in range(NUM_TYPES):
         g = wd(OBJ_TYPES + 2 * t)
