@@ -50,6 +50,8 @@ console type).
 * [docs/shufflepuck-comparison.md](docs/shufflepuck-comparison.md): what Push
   the Ball shares with the Famicom Shufflepuck Café and what differs, on
   screen and in hardware
+* [docs/sound.md](docs/sound.md): the sound driver, its channels and the
+  music/effect data format
 * [docs/unused.md](docs/unused.md): unused and cut content (the opponent
   select screen, states that are never entered, cels no object uses,
   multicart leftovers, routines nothing calls)
@@ -77,8 +79,8 @@ Measured by `python3 tools/progress.py --write` (not estimated):
 
 ## TODO
 
-* Name the gameplay routines: the opponent's movement, the puck physics,
-  scoring and the sound driver's internals.
-* Identify the data in banks 05-0A, 0C and 0D.
-* Decode the sound and music data format.
+* Name the remaining jump/branch targets inside routines.
+* Decode the music data in bank 0E into readable note listings.
+* Check the 7-goals-to-win observation from play against the tally code,
+  which counts 15 per side.
 * Compare the puck physics and opponent behaviour with Shufflepuck Café.
